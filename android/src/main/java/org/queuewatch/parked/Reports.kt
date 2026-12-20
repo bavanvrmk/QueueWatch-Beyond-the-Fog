@@ -1,6 +1,10 @@
 package org.queuewatch.parked
 
 import android.util.Log
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -8,8 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,8 +25,6 @@ fun Reports(profile: Profile, road: Road?, steady: Boolean, planner: PhonePlanne
     var result by remember { mutableStateOf("") }
     val event = observation(kind, profile, steady, road)
     var consent by remember(event) { mutableStateOf(false) }
-    val mint = Color(0xff81ebc4)
-    val muted = Color(0xffb1c1ca)
     BackHandler { if (!busy) back() }
 
     fun submit(item: RoadEvent?) {
@@ -52,44 +52,56 @@ fun Reports(profile: Profile, road: Road?, steady: Boolean, planner: PhonePlanne
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xff09151d)).safeDrawingPadding()
-        .verticalScroll(rememberScrollState()).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextButton(back, enabled = !busy) { Text("‹  Phone check") }
-        Text("Road reports", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-        Text("Private pilot · only while parked. No public alerts.", color = mint)
-        if (result.isNotEmpty()) Text(result, color = Color(0xffffca82))
-        Column(Modifier.fillMaxWidth().background(Color(0xff142631), RoundedCornerShape(16.dp))
-            .padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(kind.label, color = Color.White, fontWeight = FontWeight.Bold)
-            Text(when {
-                !steady -> "Waiting for 4 seconds of steady motion sensor readings."
-                event == null -> "Needs a cool phone and two accurate fixes on a supported road."
-                kind == EventKind.CHECK -> "Steady sensors · fix quality: ${event.fix}. No road or hazard sent."
-                else -> "You observed this on ${road?.label}. Fix quality: good."
-            }, color = muted)
-            Text("Shared once in this 5-minute window. The server can link requests to your paired phone. No coordinates or images.", color = muted, fontSize = 14.sp)
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Checkbox(consent, { consent = it }, enabled = !busy && event != null)
-            Text("Allow this report once", color = Color.White)
-        }
-        Button({ event?.let { submit(it) } }, Modifier.fillMaxWidth(), enabled = consent && event != null && !busy) {
-            Text("Send private report")
-        }
-        OutlinedButton({ submit(null) }, Modifier.fillMaxWidth(), enabled = !busy) {
-            Text("Delete and revoke")
-        }
-        Text("Sharing resets after sending. Delete removes recent reports and blocks this window. Expired data may take days to clear from storage.", color = muted, fontSize = 13.sp)
-        HorizontalDivider()
-        Text("What did you observe?", color = Color.White, fontWeight = FontWeight.Bold)
-        Text(road?.label ?: "No confirmed corridor. Only the private check is available.", color = muted)
-        EventKind.entries.forEach { option ->
-            OutlinedButton({ kind = option; result = ""; consent = false }, Modifier.fillMaxWidth(),
-                enabled = !busy && (option == EventKind.CHECK || road != null)) {
-                Text((if (option == kind) "✓  " else "") + option.label)
+    val paused = profile.moving || profile.mount == Mount.UNSTEADY || profile.mode == Mode.PAUSED
+    LaunchedEffect(paused) { if (paused) consent=false }
+    val paired = BuildConfig.REVIEW_API.isNotEmpty()
+    Screen(Page.REPORT,back,locked=busy) {
+        if(result.isNotEmpty()) Text(result,style=Section,modifier=Modifier.semantics {liveRegion=LiveRegionMode.Polite})
+        if(!paired) {
+            Text("Private service unavailable",style=Section)
+            Hint("This build has no reporting endpoint. Nothing can be sent.")
+        } else if(paused) {
+            Text("Reporting paused",style=Section)
+            Hint("Use only while parked. You can still withdraw a previous report.")
+        } else {
+            Hint("Private pilot · No public alerts")
+            Text("What did you observe?",style=Section)
+            Panel {
+                EventKind.entries.forEachIndexed { index,option ->
+                    if(index>0) Rule()
+                    val selected=option==kind
+                    val allowed= !busy && (option==EventKind.CHECK || road!=null)
+                    Row(Modifier.fillMaxWidth().heightIn(min=56.dp).selectable(selected=selected,
+                        enabled=allowed, role=Role.RadioButton, onClick={kind=option;result="";consent=false})
+                        .padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Text(option.label,modifier=Modifier.weight(1f),style=if(selected) Label else Body,
+                            color=if(allowed) ink else secondaryInk)
+                        if(selected) Glyph("tick",20)
+                    }
+                }
             }
+            if(road==null) Hint("No confirmed corridor. Only the sensor check is available.")
+            Text(when {
+                !steady -> "Waiting for four seconds of steady readings."
+                event==null -> "Needs a cool phone and two accurate fixes on a supported road."
+                kind==EventKind.CHECK -> "Fix quality · ${event.fix}. No road or hazard sent."
+                else -> "You observed this on ${road?.label}. Fix quality is good."
+            },style=Label)
+            Hint("One report per five minutes. The service can link it to this phone. No coordinates or images.")
+            Rule()
+            Row(Modifier.fillMaxWidth().heightIn(min=48.dp).toggleable(value=consent,role=Role.Checkbox,
+                enabled= !busy && event!=null,onValueChange={consent=it}),verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.size(24.dp).border(1.dp,ink,RoundedCornerShape(6.dp)),
+                    contentAlignment=Alignment.Center){ if(consent) Glyph("tick",16) }
+                Spacer(Modifier.width(16.dp))
+                Text("Allow this report once",style=Label)
+            }
+            Action("Send private report",enabled=consent && event!=null && !busy) { event?.let { submit(it) } }
         }
-        Text("Road data © OpenStreetMap contributors · ODbL", color = muted, fontSize = 12.sp)
+        if(paired) {
+            Action("Delete and revoke",enabled= !busy,secondary=true) { submit(null) }
+            Hint("Deletion withdraws recent reports and blocks this window. Expired data may take days to clear from storage.")
+        }
+        Hint("© OpenStreetMap contributors · ODbL")
     }
 }

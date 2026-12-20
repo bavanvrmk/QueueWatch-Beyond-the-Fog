@@ -22,7 +22,7 @@ flowchart LR
   N -. configured endpoint only .-> C
 ~~~
 
-The [earlier AWS pilot](AWS-PILOT.md) ended. Private mobile review and reporting have separate contracts and cannot populate the traffic dashboard. Offline road data never contains live events. Current phone builds with no endpoint keep these network features unavailable.
+The [earlier AWS pilot](AWS-PILOT.md) ended. Private mobile review and reporting have separate contracts and cannot populate the traffic dashboard. Offline road data never contains live events. The phone matches its location locally, reads a regional bus feed directly and filters positions along the mapped road. Private review and reports require their own paired build.
 
 ## Group screening
 

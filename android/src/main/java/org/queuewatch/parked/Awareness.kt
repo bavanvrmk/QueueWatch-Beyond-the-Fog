@@ -12,37 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.*
-import org.json.JSONObject
-import java.net.URL
-import javax.net.ssl.HttpsURLConnection
-
-// Read only the fixed public aggregate. No location, image, device ID or planner input.
-private fun readTraffic(): Traffic? {
-    val api = BuildConfig.TRAFFIC_API
-    if (api.isEmpty()) return null
-    val url = URL("https://$api.execute-api.ap-south-1.amazonaws.com/v1/corridors/mumbai-road")
-    val connection = url.openConnection() as HttpsURLConnection
-    try {
-        connection.connectTimeout = 3000
-        connection.readTimeout = 3000
-        connection.instanceFollowRedirects = false
-        connection.useCaches = false
-        if (connection.responseCode != 200) return null
-        val data = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-        if (data.getString("corridor") != "mumbai-road") return null
-        val at = data.getLong("observedAt")
-        val expires = data.getLong("expiresAt")
-        if (at > System.currentTimeMillis()/1000) return null
-        if (at-data.getLong("sourceAt") !in 0L..60L || expires-at != 60L) return null
-        // A public operator screen is never independent confirmation for speech.
-        return Traffic(at, expires)
-    } finally { connection.disconnect() }
-}
 
 @Composable
-fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean) {
+fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, voicePage: Boolean, view:TrafficView?,
+              body: @Composable (Notice, Boolean, Int?, Traffic?, Long, Boolean, Boolean) -> Unit) {
     val context = LocalContext.current
     var audio by remember { mutableStateOf("Muted") }
     var enabled by remember { mutableStateOf(false) }
@@ -50,7 +24,8 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean) {
     var confirmed by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()/1000) }
     var online by remember { mutableStateOf(false) }
-    var traffic by remember { mutableStateOf<Traffic?>(null) }
+    val target=view?.road?.takeUnless { it.indexed }
+    var window by remember(target?.id) { mutableStateOf<BusWindow?>(null) }
     val speaker = remember { Speaker(context) { audio = it } }
     DisposableEffect(speaker) {
         val lifecycle = (context as? ComponentActivity)?.lifecycle
@@ -59,15 +34,14 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean) {
                 speaker.mute()
                 confirmed = false
                 enabled = false
-                traffic = null
             }
         }
         lifecycle?.addObserver(observer)
         onDispose { lifecycle?.removeObserver(observer); speaker.close() }
     }
     val parked = resumed && p.mount != Mount.UNSTEADY && p.mode != Mode.PAUSED && !p.moving
-    LaunchedEffect(parked) {
-        if (!parked) { enabled = false; confirmed = false; speaker.mute() }
+    LaunchedEffect(parked,voicePage) {
+        if (!parked || !voicePage) { enabled = false; confirmed = false; speaker.mute() }
     }
     LaunchedEffect(resumed) {
         val network = context.getSystemService(ConnectivityManager::class.java)
@@ -78,53 +52,57 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean) {
             delay(500)
         }
     }
-    LaunchedEffect(online,resumed,confirmed) {
-        traffic = null
-        while (online && resumed && confirmed && BuildConfig.TRAFFIC_API.isNotEmpty()) {
-            traffic = withContext(Dispatchers.IO) { runCatching { readTraffic() }.getOrNull() }
-            delay(15000)
+    var loading by remember(target?.id) { mutableStateOf(target!=null) }
+    LaunchedEffect(online,resumed,target?.id) {
+        window=null
+        loading=false
+        if (target==null || !resumed || !online) return@LaunchedEffect
+        while (isActive) {
+            loading=true
+            window=withContext(Dispatchers.IO) {
+                try { readTraffic(target) }
+                catch (e:CancellationException) { throw e }
+                catch (e:Exception) { null }
+            }
+            now=System.currentTimeMillis()/1000
+            loading=false
+            delay(if(window==null) 60000L else 45000L)
         }
     }
-    val valid = road?.valid(now) == true
-    val direction = p.roadDirection.takeIf { valid && p.location == Band.READY && parked }
-    val value = notice(!parked,online,traffic,direction,now)
-    LaunchedEffect(value,enabled,tamil,parked,traffic,speaker.ready) {
-        if (!enabled || !parked) { if (speaker.ready) speaker.mute() }
+    val valid=road?.valid(now)==true
+    val direction=p.highway?.takeIf {valid && it.road.id=="mumbai-road" && parked}?.dir
+    val current=if(online && resumed && view!=null) window?.summary(now,view) else null
+    // Manual previews never affect speech or private reports.
+    val traffic=current?.takeIf { view?.fix?.dir!=null }
+    val value=notice(!parked,online,traffic,p.highway?.dir,now)
+    LaunchedEffect(voicePage,value,enabled,tamil,parked,traffic,speaker.ready) {
+        if (!enabled || !parked || !voicePage) { if (speaker.ready) speaker.mute() }
         else {
             val life = if (value == Notice.POSSIBLE) (traffic?.expiry ?: 0L)*1000-System.currentTimeMillis() else 8000L
             speaker.offer(value,tamil,life)
         }
     }
-    CardSection {
-        Text("Parked awareness",fontSize=21.sp)
-        Text(if (tamil) value.tamil else value.english, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Text(if (valid) "Offline NH 65 · Hydernagar – Patancheru · ${road?.bends} mapped bends. No reviewed stop access."
-            else "Offline road package unavailable or expired.")
-        Text(when (direction) {
-            1 -> "Direction toward Patancheru"
-            -1 -> "Direction toward Hydernagar"
-            else -> "Road match unavailable"
-        })
-        Text("© OpenStreetMap contributors · ODbL · OSRM")
-        if (BuildConfig.TRAFFIC_API.isEmpty()) Text("No live traffic service configured.")
-        if (parked && !confirmed) {
-            Button({ confirmed = true }) { Text("I am parked · start demo") }
-        } else if (parked) {
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                Button({ enabled = !enabled }, enabled = speaker.ready) { Text(if (enabled) "Mute" else "Enable speech") }
-                OutlinedButton({ tamil = !tamil; enabled = false; speaker.mute() }) {
-                    Text(if (tamil) "English" else "தமிழ்")
-                }
-            }
-            Text(audio)
-            if (tamil) Text("Tamil preview · local language review pending")
-        }
-    }
-}
 
-@Composable
-private fun CardSection(body: @Composable ColumnScope.() -> Unit) {
-    Surface(shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=body)
+    body(value,valid,direction,current,now,loading,online && resumed)
+    if (voicePage && parked) {
+        Panel {
+            Column(Modifier.padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(if (tamil) value.tamil else value.english, style=Section,
+                    modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                Hint(audio)
+            }
+        }
+        if (!confirmed) {
+            Hint("Use only while parked. Leaving this screen mutes speech.")
+            Action("I am parked · set up voice") { confirmed=true }
+        } else {
+            Action(if (enabled) "Mute" else "Enable speech",enabled=speaker.ready,icon="voice") { enabled= !enabled }
+            Action(if (tamil) "Switch to English" else "Switch to தமிழ்",secondary=true) {
+                tamil= !tamil
+                enabled=false
+                speaker.mute()
+            }
+            Hint("Uses installed voices. Speech stops if you leave this screen or the phone moves.")
+        }
     }
 }

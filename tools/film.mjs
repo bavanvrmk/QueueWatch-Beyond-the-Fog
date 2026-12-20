@@ -1,3 +1,4 @@
+import { roadFigure } from './road-figure.mjs';
 // Local captioned demo. External reads are limited to the public TGSRTC feed.
 import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -27,7 +28,7 @@ try {
  footer{border-top:2px solid #39616a;padding-top:28px;font-size:18px}i{color:#ffc969;font-style:normal}
  </style><header><b>QUEUEWATCH &nbsp; / &nbsp; BEYOND THE FOG</b> ${section}</header>
  <main><div><h1>${title}</h1><p>${text}</p></div><aside>${data}</aside></main>
- <footer>EXPERIMENTAL &nbsp; / &nbsp; PARKED REVIEW ONLY <i>0${i} &nbsp; ━━━━━ &nbsp; 07</i></footer>`);
+ <footer>EXPERIMENTAL &nbsp; / &nbsp; PARKED REVIEW ONLY <i>${String(i).padStart(2, '0')} &nbsp; ━━━━━ &nbsp; 11</i></footer>`);
     await stage.waitForFunction(() => [...document.images].every((i) => i.naturalWidth > 0));
     await stage.screenshot({ path: dir + '/' + i + '.png' });
     list.push("file '" + i + ".png'\nduration " + seconds);
@@ -105,6 +106,36 @@ try {
     11,
   );
   await frame(
+    'INDIA &nbsp; / &nbsp; OFFLINE MATCHING',
+    'Which highway is this?',
+    'The Android app checks two recent fixes against local road geometry. The two maps contain 1,330 distinct route labels. Traffic coverage is much narrower.',
+    await roadFigure(browser),
+    10,
+  );
+  await frame(
+    'ANDROID 16 &nbsp; / &nbsp; 20 DEC 2026',
+    'A real bus on NH 44.',
+    'The phone lacked an accurate highway fix. We opened a separate preview toward Medchal. This reading describes one bus. The new national build still needs a phone test.',
+    '<img style="width:540px;height:520px;object-fit:cover;object-position:top" src="data:image/png;base64,' +
+      readFileSync('docs/media/medchal-preview.png').toString('base64') +
+      '">',
+    11,
+  );
+  await frame(
+    'AMAZON LOCATION &nbsp; / &nbsp; 19:18 IST · 20 DEC 2026',
+    'Check a car route.',
+    'We asked Amazon Location for a trip from Kompally toward Medchal. The departure estimate exceeded the best case by 6 min 49 s. It cannot confirm a queue.',
+    '<small>CalculateRoutes · ap-south-1 · NH 44</small><b>24 min 45 s</b>departure estimate · 13.713 km<small>Best case &nbsp; 17 min 56 s</small><br><small>DepartNow · UseTrafficData · Core</small>',
+    12,
+  );
+  await frame(
+    'POLICE REPORTS &nbsp; / &nbsp; 19:21 IST · 20 DEC 2026',
+    'Check the source clock.',
+    'The Android parser checked seven public feeds on a computer. Delhi and Mumbai missed the freshness cutoff. A nearby report could describe another road.',
+    '<small>reclaim.city · police feeds</small><b>5 of 7</b>updated within 30 minutes<small>28 active report points</small><small>9 near indexed sections in the sample</small>',
+    10,
+  );
+  await frame(
     'FIELD REVIEW &nbsp; / &nbsp; 19 DEC 2026',
     'One usable comparison.',
     'Two late runs covered five corridors. No confirmed queue or independent negative was available. Precision and recall remain unknown.',
@@ -114,7 +145,7 @@ try {
 } finally {
   await browser.close();
 }
-writeFileSync(dir + '/frames.txt', list.join('\n') + "\nfile '7.png'\n");
+writeFileSync(dir + '/frames.txt', list.join('\n') + "\nfile '11.png'\n");
 execFileSync('ffmpeg', [
   '-v',
   'error',
@@ -124,7 +155,7 @@ execFileSync('ffmpeg', [
   '-i',
   dir + '/frames.txt',
   '-t',
-  '69',
+  '112',
   '-vf',
   'fps=24,format=yuv420p',
   '-c:v',

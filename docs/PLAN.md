@@ -4,6 +4,10 @@
 
 A driver with an older car and a phone should be able to tell which road information is available before setting out. The operator needs to know which observations support it. Our first pilot follows NH 65 from Hydernagar towards Patancheru. Use stationary demonstrations only.
 
+## Final work
+
+[Remaining validation tasks](FINAL-TASKS.md) · [India evidence](INDIA.md)
+
 ## Delivery order
 
 | Workstream | Deliverable | Issues |

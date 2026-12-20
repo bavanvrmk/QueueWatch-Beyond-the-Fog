@@ -3,8 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.1.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
 }
-val trafficApi = providers.gradleProperty("trafficApi").orElse("").get()
-require(trafficApi.isEmpty() || trafficApi.matches(Regex("[a-z0-9]{10}")))
 val reviewApi = providers.gradleProperty("reviewApi").orElse("").get()
 require(reviewApi.isEmpty() || reviewApi.matches(Regex("[a-z0-9]{10}")))
 android {
@@ -14,12 +12,12 @@ android {
     defaultConfig {
         minSdk = 30
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
-        buildConfigField("String", "TRAFFIC_API", "\"$trafficApi\"")
+        versionCode = 4
+        versionName = "0.4"
         buildConfigField("String", "REVIEW_API", "\"$reviewApi\"")
     }
     sourceSets["main"].assets.srcDir("../docs/offline")
+    androidResources { noCompress += "qwr" }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -31,6 +29,7 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3:1.3.2")
+    if (providers.gradleProperty("livePolice").isPresent) testImplementation("org.json:json:20250517")
     testImplementation("junit:junit:4.13.2")
 }
 

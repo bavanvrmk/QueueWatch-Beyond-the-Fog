@@ -23,6 +23,16 @@ data class Reading(val band: Band = Band.UNTESTED, val time: Long? = null) {
     }
 }
 
+const val CAMERA_TTL_MS = 30_000L
+const val LOCATION_TTL_MS = 15_000L
+
+// Age is local to the current check and never included in review flags or reports.
+fun Reading.ageSeconds(now: Long, ttl: Long): Long? {
+    val stamp = time ?: return null
+    if (stamp < 0 || at(now,ttl) != Band.READY) return null
+    return (now - stamp) / 1000L
+}
+
 data class Profile(
     val location: Band = Band.UNTESTED,
     val camera: Band = Band.UNTESTED,
@@ -32,9 +42,12 @@ data class Profile(
     val thermal: Band = Band.UNTESTED,
     val mount: Mount = Mount.UNVERIFIED,
     val moving: Boolean = false,
-    val roadDirection: Int? = null,
+    val highway: HighwayFix? = null,
+    val matchHint: String = "Waiting for two accurate fixes.",
     val detail: Detail = Detail.UNKNOWN,
-    val analysisMicros: Long? = null
+    val analysisMicros: Long? = null,
+    val cameraAge: Long? = null,
+    val locationAge: Long? = null
 ) {
     val version = 1
     val mode = when {

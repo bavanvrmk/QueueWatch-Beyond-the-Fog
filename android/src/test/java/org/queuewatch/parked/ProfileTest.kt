@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProfileTest {
+    @Test fun agesShowOnlyCurrentSuccessfulChecks() {
+        val ok = Reading(Band.READY, 500L)
+        assertEquals(0L,ok.ageSeconds(500, CAMERA_TTL_MS))
+        assertEquals(8L,ok.ageSeconds(8900, CAMERA_TTL_MS))
+        assertEquals(30L,ok.ageSeconds(30500, CAMERA_TTL_MS))
+        assertNull(ok.ageSeconds(30501, CAMERA_TTL_MS))
+        assertNull(ok.ageSeconds(15501, LOCATION_TTL_MS))
+        assertNull(ok.ageSeconds(499, CAMERA_TTL_MS))
+        assertNull(Reading(Band.READY).ageSeconds(500, CAMERA_TTL_MS))
+        assertNull(Reading(Band.WEAK,500).ageSeconds(500, LOCATION_TTL_MS))
+        val p = Profile(thermal=Band.READY,camera=Band.READY)
+        assertEquals(p.flags(),p.copy(cameraAge=3L).flags())
+        assertEquals(p.report(),p.copy(cameraAge=3L).report())
+    }
+
     @Test fun missingAccuracyAndMockSourcesCannotQualify() {
         assertEquals(Band.WEAK, locationQuality(true, 5f))
         for (value in listOf(null, -1f, 35.01f, Float.NaN, Float.POSITIVE_INFINITY))

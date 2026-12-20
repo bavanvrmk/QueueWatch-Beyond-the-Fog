@@ -6,7 +6,7 @@ import java.security.MessageDigest
 import java.time.Instant
 import kotlin.math.*
 
-class OfflineRoad private constructor(val expires: Long, val from: Long, val bends: Int,
+class OfflineRoad private constructor(val expires: Long, val from: Long, val bends: Int, val metres: Int,
                                       private val points: List<Pair<Double, Double>>) {
     companion object {
         fun load(context: Context): OfflineRoad? = runCatching {
@@ -17,10 +17,12 @@ class OfflineRoad private constructor(val expires: Long, val from: Long, val ben
             val data = JSONObject(String(bytes, Charsets.UTF_8))
             val line = data.getJSONArray("xy")
             OfflineRoad(Instant.parse(data.getString("expires")).epochSecond,
-                Instant.parse(data.getString("validFrom")).epochSecond, data.getJSONArray("bends").length(),
+                Instant.parse(data.getString("validFrom")).epochSecond, data.getJSONArray("bends").length(),data.getInt("length"),
                 List(line.length()) { i -> line.getJSONArray(i).let { it.getDouble(0) to it.getDouble(1) } })
         }.getOrNull()
     }
+
+    val geometry: List<Pair<Double, Double>> get() = points
 
     fun valid(now: Long) = now in from until expires
 

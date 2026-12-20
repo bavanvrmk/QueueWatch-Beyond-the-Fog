@@ -2,6 +2,12 @@
 
 One physical phone ran the paired debug build of QueueWatch 0.3. USB provided installation and test control. The app used its existing camera and location grants. No car host was attached. No images, coordinates, raw motion vectors or device identifiers are included in this record.
 
+## Direct traffic follow-up · 20 December 2026
+
+A later paired build read the public TGSRTC vehicle feed directly on Android. At 18:54:35 IST the NH 65 card showed 12 of 12 buses reporting speed and a median of 14.5 km/h. At 18:55:18 IST the app reported 17 of 17 and 17.0 km/h. The existing dashboard parser independently processed the same public feed header (1797773109) at the same observation second (1797773118). Counts and median matched. No data was generated to fill gaps. These are historical bus observations on a fixed stretch, including stops. They cannot establish a traffic queue or general speed.
+
+After Android paused the app on screen lock, reopening restored the feed. Without another tap it refreshed from 14 buses at 23.5 km/h (18:58:13 IST) to 13 at 29.0 km/h (18:59:00 IST). The two source headers differed. The app paused the home display when motion was reported. No cloud traffic stack was deployed.
+
 ## Camera and motion · #9 and #14
 
 Each check requested a single frame. We recorded six timings from the phone screen, three with the lens covered by the operator and three after the operator reported uncovering it. This is a convenience sample. Timing covers analysis of the luminance plane and excludes camera startup. These observations are separate from the [58 labelled road frames](AWARENESS.md).
@@ -21,7 +27,7 @@ The phone reached ready states for motion, location, camera and silent playback.
 
 ## Connectivity and offline geometry · #15
 
-With mobile data temporarily disabled, the app started cold, displayed the bundled NH 65 package with five bends, withheld the road match and stated that live traffic was unavailable. Restoring mobile data cleared the offline notice. The traffic service was unconfigured, so conditions remained unknown. No stop access was offered. The app uses a pinned asset. Failed update, corruption, expiry and cache isolation are separate [automated checks](../tests/offline.test.mjs). This trial did not verify carriageway access, an exit or a safe stopping place.
+With mobile data temporarily disabled, the app started cold, displayed the bundled NH 65 package with five bends, withheld the road match and stated that live traffic was unavailable. Restoring mobile data cleared the offline notice. In that earlier build the traffic service was unconfigured, so conditions remained unknown. No stop access was offered. The app uses a pinned asset. Failed update, corruption, expiry and cache isolation are separate [automated checks](../tests/offline.test.mjs). This trial did not verify carriageway access, an exit or a safe stopping place.
 
 ## Speech · #16
 
@@ -34,3 +40,13 @@ The [private diagnostic check](ROAD-EVENTS.md) returned 201, 409 and 204 on the 
 ## Vehicle boundary · #17
 
 The handset has no automotive system feature. There was no paired car host, vehicle speed sample or car permission. Phone-only operation worked. The [vehicle matrix](RESEARCH.md) separates the JVM checks from physical host support.
+
+## GPS and directional bus readings · 20 December 2026
+
+Installed the paired Android build on the stationary phone. A recent real fix did not meet the 20 m accuracy limit. Home displayed the reason, with no substitute road or speed. The separate NH 44 preview toward Medchal showed 33.2 km/h from two TGSRTC buses and automatically refreshed to 26.0 km/h from one. Returning home cleared the preview.
+
+Separately, the Android JVM filter agreed with dashboard calculations for counts and medians using 14 live moving bus reference positions on NH 65 and NH 44, including six reverse-direction cases. Eight windows contained observations. These were independent feed checks, never injected into the phone. No live positive comparison was available for the other stretches. The 26 Android unit tests passed. A physical on-route match and moving-window check with a passenger remain unverified.
+
+## National build 0.4 · 20 December 2026
+
+The phone was disconnected for this revision. The [national grid and police-feed results](INDIA.md) were collected on the development computer. The APK has not been installed or exercised on a phone. The previous NH 44 screenshot and GPS rejection belong to the preceding build. [Phone verification checklist](FINAL-TASKS.md).

@@ -1,3 +1,4 @@
+import './build-india.mjs';
 import { endpoint } from './build-pilot.mjs';
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs';
 const file = (name) => read(name, 'utf8').replaceAll('\r\n', '\n');

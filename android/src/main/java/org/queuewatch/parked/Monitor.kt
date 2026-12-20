@@ -13,10 +13,19 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.concurrent.thread
 
-class Monitor(private val c: ComponentActivity, private val road: OfflineRoad?, private val publish: (Profile, Road?, Boolean) -> Unit) : SensorEventListener {
-    private val match = RoadMatch(c.assets.open("roads.txt").bufferedReader().useLines { lines ->
-        lines.map { Road.parse(it) }.toList()
-    })
+class Monitor(private val c: ComponentActivity, roads: List<Road>, private val publish: (Profile, Road?, Boolean) -> Unit) : SensorEventListener {
+    private val grids=listOf("osm","india").mapNotNull { source ->
+        runCatching {
+            c.assets.openFd("$source.qwr").use { fd ->
+                // Use the raw APK channel so the asset offset is applied exactly once.
+                java.io.FileInputStream(fd.fileDescriptor).channel.use { channel ->
+                    RoadGrid(channel.map(java.nio.channels.FileChannel.MapMode.READ_ONLY,
+                        fd.startOffset,fd.length),source)
+                }
+            }
+        }.getOrNull()
+    }
+    private val match=RoadMatch(roads,grids.map { it::near })
     private var steadySince = 0L
     private val handler = Handler(Looper.getMainLooper())
     private val sensors = c.getSystemService(SensorManager::class.java)
@@ -26,7 +35,6 @@ class Monitor(private val c: ComponentActivity, private val road: OfflineRoad?, 
     private val camera = CameraProbe(c, handler)
     private var accel = Reading()
     private var gyro = Reading()
-    private var direction: Int? = null
     private var moving = false
     private var position = Reading()
     private var output = Reading()
@@ -78,7 +86,6 @@ class Monitor(private val c: ComponentActivity, private val road: OfflineRoad?, 
         locationListener = null
         match.clear()
         access = next
-        direction = null
         position = Reading(next)
         if (next != Band.CHECKING) return
         val listener = object : LocationListener {
@@ -87,15 +94,17 @@ class Monitor(private val c: ComponentActivity, private val road: OfflineRoad?, 
                 val stamp = fix.elapsedRealtimeNanos / 1000000
                 if (stamp < startTime || stamp < (position.time ?: 0L)) return
                 val fake = if (Build.VERSION.SDK_INT >= 31) fix.isMock else fix.isFromMockProvider
+                // A coarse network update must not replace a recent satellite or fused fix.
+                if (!fake && fix.provider=="network" && position.at(elapsedRealtime(),10000L)==Band.READY) return
                 val band = locationQuality(fake, if (fix.hasAccuracy()) fix.accuracy else null)
                 if (band == Band.READY)
-                    match.update(fix.longitude, fix.latitude, fix.accuracy, stamp, elapsedRealtime())
+                    match.update(fix.longitude, fix.latitude, fix.accuracy, stamp, elapsedRealtime(),
+                        if(fix.hasBearing()) fix.bearing else null,
+                        if(fix.hasBearingAccuracy()) fix.bearingAccuracyDegrees else null,
+                        if(fix.hasSpeed()) fix.speed else null)
                 else match.clear()
                 position = Reading(band, stamp)
                 if (!fake && fix.hasSpeed()) moving = fix.speed > 0.5f
-                direction = if (band == Band.READY && fix.hasBearing() && fix.hasBearingAccuracy())
-                    road?.direction(fix.longitude,fix.latitude,fix.accuracy,fix.bearing,fix.bearingAccuracyDegrees)
-                    else null
             }
         }
         locationListener = listener
@@ -169,20 +178,24 @@ class Monitor(private val c: ComponentActivity, private val road: OfflineRoad?, 
             fun sample(r: Reading, ttl: Long) =
                 if (r.band == Band.CHECKING && now - startTime > ttl) Band.NO_SAMPLE else r.at(now, ttl)
             val profile = Profile(
-                location = sample(position, 15000),
+                location = sample(position, LOCATION_TTL_MS),
+                locationAge = position.ageSeconds(now, LOCATION_TTL_MS),
+                cameraAge = if (allowed) camera.result.ageSeconds(now, CAMERA_TTL_MS) else null,
                 camera = when {
                     !available -> Band.ABSENT
                     !allowed -> Band.DENIED
-                    else -> camera.result.at(now, 30000)
+                    else -> camera.result.at(now, CAMERA_TTL_MS)
                 },
                 moving = moving,
-                roadDirection = direction.takeIf { position.at(now,15000) == Band.READY },
+                highway = match.position(now),
+                matchHint = if(grids.size<2 && match.position(now)==null)
+                    "One or more India road maps could not be loaded." else match.hint(now),
                 detail = when {
-                    !allowed || camera.result.at(now, 30000) != Band.READY -> Detail.UNKNOWN
+                    !allowed || camera.result.at(now, CAMERA_TTL_MS) != Band.READY -> Detail.UNKNOWN
                     now < motionUntil -> Detail.MOTION
                     else -> camera.detail
                 },
-                analysisMicros = camera.analysisMicros?.takeIf { allowed && camera.result.at(now, 30000) == Band.READY },
+                analysisMicros = camera.analysisMicros?.takeIf { allowed && camera.result.at(now, CAMERA_TTL_MS) == Band.READY },
                 acceleration = sample(accel, 2000),
                 rotation = sample(gyro, 2000),
                 playback = sample(output, 30000),

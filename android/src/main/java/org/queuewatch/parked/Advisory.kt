@@ -11,7 +11,9 @@ enum class Notice(val english: String, val tamil: String) {
     POSSIBLE("Possible queue on this route. Unconfirmed.", "இந்த வழியில் வாகன நெரிசல் இருக்கலாம். உறுதி செய்யப்படவில்லை.")
 }
 
-data class Traffic(val observed: Long, val expiry: Long, val possibleDirection: Int = 0)
+data class Traffic(val observed: Long, val expiry: Long, val possibleDirection: Int = 0,
+                   val sourceAt:Long=observed, val fixCount:Int=0,
+                   val speedCount:Int=0, val medianKph:Double?=null)
 fun notice(paused: Boolean, connected: Boolean, traffic: Traffic?, direction: Int?, now: Long): Notice =
     when {
         paused -> Notice.PAUSED

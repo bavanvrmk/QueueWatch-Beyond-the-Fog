@@ -1,10 +1,34 @@
 # QueueWatch · Parked phone check
 
-The native app answers one question before departure. Which capabilities delivered evidence on this phone now? It makes no claim about the road ahead. There is no dependency on a vehicle, cloud account, map, microphone or internet access.
+Check phone readiness and matched road information before departure. Sensor checks and the India road indexes run offline. Live observations require internet access.
+
+## Interface
+
+The home screen shows current traffic availability, camera and location checks, and **Check again**. **Details** opens the rest of the sensor results, permission actions and optional paired review. Open **Saved map** for the pinned NH 65 geometry. **Voice alerts** requires parked confirmation and starts muted. Leaving that screen mutes speech. **Road reports** requires one-time consent. Use the moon or sun button to change the saved theme. A first launch follows the system setting.
+
+Camera and location rows show the age of the last verified sample using elapsed time. The camera check expires after 30 seconds and location after 15 seconds. Missing or weak readings keep their explicit status. The road map appears only on the offline screen.
+
+The interface uses Material 3 surface containers, grayscale controls, 8 dp spacing, 4 dp text rhythm, hairline separators and 48 dp minimum targets. Available window width selects compact, medium or expanded layouts at 600 and 840 dp. Larger text can keep the medium layout stacked. System and keyboard insets are applied once at the root. Theme and screen fades use 150 ms easing. InterfaceTest guards the width boundaries and excluded copy.
+
+## Live traffic ahead
+
+The foreground app matches GPS locally against [two India road indexes](../docs/INDIA.md) and gives priority to five curated bus stretches in `roads.txt`. They cover NH 65 Hydernagar–Patancheru, NH 44 Kompally approach–Medchal and Mukarba Chowk–Alipur approach, NH 32 Perungalathur–Urapakkam and NH 16 Mangalagiri–Guntur approach. The separate saved map remains an offline reference.
+
+Two distinct non-mock fixes within ten seconds must agree on a single stretch. Accuracy must be within 20 m and offset plus accuracy within 35 m. GPS course must agree twice with the local road direction, allowing 40° including bearing uncertainty and requiring speed between 1.5 and 55 m/s. Nearby parallel roads can still be indistinguishable. While parked you may choose a direction on a matched road. **Live corridors** shows a separate whole-stretch preview without using the phone position. Neither manual choice triggers speech.
+
+Only same-direction bus positions within 20 m of the mapped road count. The window begins beyond 20 m plus phone uncertainty and ends at 5 km or the mapped endpoint. It moves with the phone. Missing direction, zero speed, crossing headings, conflicting duplicates and stale fixes are excluded. Positions without speed do not contribute to the median. Both source time and individual fixes must be within 60 seconds. No observations means unknown traffic. Bus speeds cannot establish general traffic speeds, queue presence or visibility.
+
+The phone requests the appropriate public network from [reclaim.city](https://maps.reclaim.city/) directly over HTTPS. The provider sees the network requested and connection IP. No phone coordinates, course, reports or pairing tokens are sent. Responses use mobile data or Wi-Fi. The foreground poll waits 45 seconds after success or 60 seconds after failure. Only temporary projected observations survive parsing. Automatic matching and public bus and police reads make no AWS calls. Motion disables controls and speech. A confirmed direction can display a read-only summary. Test only while parked or as a passenger.
+
+## Traffic beyond buses
+
+The phone checks a public citywide police feed when a matched section or preview lies in one of seven supported regions. The provider sees the city and IP address. Only current geolocated reports within 175 m of the section count. Direction is unknown. Counts expire after 30 minutes from the source update and never trigger speech or public reports.
+
+**Check car traffic** appears while parked on a sufficiently long section with a network connection. Select Amazon Location or TomTom and enter the corresponding restricted provider API key. Never enter an AWS secret access key. Only pressing **Send** requests a result. A personal check discloses the approximate area via mapped road points. A corridor preview uses public road points alone. Requests may be billed. No credentials ship with the app. [Provider tests and limits](../docs/INDIA.md).
 
 ## Parked awareness preview
 
-See [evaluation, source dates and test protocol](../docs/AWARENESS.md). This build checks contrast and edge detail on one opt-in rear frame, validates a bundled NH 65 road package and offers muted-by-default offline English and Tamil speech. The Tamil templates await local review. No vehicle control, visibility range, safe stopping place or confirmed queue is provided. The parked demo disables speech and configuration on detected movement. A phone cannot reliably establish that a vehicle is parked.
+See [evaluation, source dates and test protocol](../docs/AWARENESS.md). This build checks contrast and edge detail on one opt-in rear frame, validates a bundled NH 65 road package and offers muted-by-default offline English and Tamil speech. The two missing-traffic phrases passed a parked listening check. Other Tamil templates still need local review. No vehicle control, visibility range, safe stopping place or confirmed queue is provided. The parked demo disables speech and configuration on detected movement. A phone cannot reliably establish that a vehicle is parked.
 
 ## Run locally
 
@@ -34,7 +58,7 @@ The thresholds are exploratory. The phone-only mode stays available without a lo
 
 Only redacted enum transitions appear under the debug log tag `QWProfile`. The app does not save images, audio, sensor vectors, coordinates or device identifiers. The release build does not emit profile logs. HTTPS is used for optional reviews, private reports and configured public traffic reads.
 
-The [optional Bedrock review](../aws/planner/README.md) shares four readiness flags directly over Wi-Fi or mobile data with a separate tap. Build with the reviewApi property to enable this option. The default build runs local checks only. The phone must be paired once per installation.
+The [optional Bedrock review](../aws/planner/README.md) shares four readiness flags directly over Wi-Fi or mobile data with a separate tap. Build with the reviewApi property to enable this option. The default build omits private review and reporting. Its public traffic read is independent of pairing. The phone must be paired once per installation.
 
 ## Voluntary reports
 

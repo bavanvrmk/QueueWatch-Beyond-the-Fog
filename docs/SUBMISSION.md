@@ -1,13 +1,15 @@
 # QueueWatch — Beyond the Fog
 
-## Proposed write-up
+## Short write-up
 
-In winter fog, a highway operator who sees two buses slow down needs to know how much that observation means. QueueWatch places public bus reports along five Indian highway stretches and separates fresh speeds from hourly travel times. On NH 65, two buses slowed near the same stop and signal. The observations were 70 and 60 seconds apart within their respective tracks. QueueWatch withheld a queue warning.
+Two buses on NH 65 slowed from 37 to 4 and 29 to 9 km/h. In winter fog, that could look like a queue. A stop and a signal overlapped the observations, so QueueWatch withheld the warning.
 
-A bounded Mumbai pilot used EventBridge, SQS and Lambda to collect observations while dashboards were closed. DynamoDB stored short-lived state, and API Gateway served aggregate summaries. The pilot recorded eight distinct source updates and has since been retired. A separate earlier Android test used Bedrock to select review cards from four readiness flags. The model has no role in deciding road conditions.
+Our Android prototype checks GPS against 1,330 Indian road labels offline. It filters same-direction bus observations up to 5 km ahead on five mapped corridors. Seven city police feeds add local context. The browser shows which data is fresh. We reject stale readings and keep missing traffic unknown.
 
-The [Android 16 test](DEVICE-TEST.md) verified camera checks, offline geometry and two spoken messages. The current build provides a parked capability check, a single-frame detail assessment and an offline road package. It clears expired evidence. Two later public-feed sessions produced one usable comparison across 135 corridor observations. We lack independently labelled examples to estimate accuracy. The prototype cannot establish visibility, a clear route, or a safe driving speed.
+We tested five traffic-aware car routes with Amazon Location. Near Medchal the departure estimate was 24 min 45 s against a best case of 17 min 56 s. An earlier Mumbai pilot used EventBridge, SQS, Lambda, DynamoDB and API Gateway to collect and serve short-lived observations. Bedrock reviewed phone capability flags separately.
 
-[Architecture](DESIGN.md) · [AWS evidence](AWS-PILOT.md) · [Costs](AWS.md) · [Validation](FIELD.md) · [Roadmap](PLAN.md) · [Credits and Codex disclosure](../CREDITS.md)
+We tested an earlier Android preview on a real phone and the new national indexes and police parser locally. The latest APK still needs field verification. QueueWatch cannot confirm visibility or a safe speed. OpenAI Codex assisted with research, code, tests, design, writing and demo production.
 
-[Public source](https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog) · [Dashboard](https://bavanvrmk.github.io/QueueWatch/) · [Parked check](https://bavanvrmk.github.io/QueueWatch/pilot.html)
+[Public source](https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog) · [Dashboard](https://bavanvrmk.github.io/QueueWatch/) · [India coverage](https://bavanvrmk.github.io/QueueWatch/india.html)
+
+[Evidence](INDIA.md) · [AWS pilot](AWS-PILOT.md) · [Phone tests](DEVICE-TEST.md) · [Credits](../CREDITS.md) · [Remaining work](FINAL-TASKS.md)

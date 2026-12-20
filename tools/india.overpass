@@ -1,0 +1,4 @@
+[out:json][timeout:300][maxsize:1073741824];
+area["ISO3166-1"="IN"][admin_level=2]->.in;
+way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified)$"][ref~"^(NH|SH|NE|AH|EXP)"](area.in);
+out tags geom qt;

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueueWatch · India road coverage</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f7f5;color:#142824;font:16px/1.5 system-ui;margin:auto;padding:0 4%;max-width:1320px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid #bacac6;padding:20px 0}header b{font-size:21px}
+h1{font-size:clamp(32px,4vw,58px);letter-spacing:-.05em;line-height:1.1;margin:22px 0 14px}
+h2{font-size:24px;margin:0;letter-spacing:-.03em}a{color:#125e54}
+main{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(340px,1fr);gap:4%;margin:24px 0}
+figure{background:#092730;color:white;margin:0;padding:20px;border-radius:10px;align-self:start}
+canvas{width:100%;display:block;aspect-ratio:1}figcaption,footer,small{font-size:14px}
+figcaption{color:#c4dbd9}figcaption a{color:inherit}
+label{display:block;font-weight:600;margin:16px 0 6px}select,button{border:1px solid #98aca7;border-radius:8px;background:white;color:inherit;font:inherit;padding:10px 14px;min-height:48px;max-width:100%}
+select{width:100%}button{cursor:pointer}button:disabled{opacity:.6}
+#read{background:#135548;color:white;width:100%;margin:12px 0}
+hr,footer{border:0;border-top:1px solid #bacac6;margin:26px 0;padding-top:8px}
+p{color:#445a56;margin:10px 0}#status{font-weight:600}#count{color:#82ebd7}
+@media(max-width:780px){main{grid-template-columns:1fr;gap:20px}figure{padding:14px}header{font-size:14px}}
+</style>
+<header><b>QueueWatch</b><a href="./index.html">Bus observations →</a></header>
+<main>
+<figure><div class="row"><b id="mapname">India</b><span id="count">Reading road index…</span></div>
+<canvas width="1240" height="1240" aria-label="Road network, north up"></canvas>
+<figcaption>Generalised road lines · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors, ODbL</a> · <a href="https://yashveeeeeeer.github.io/india-geodata/datasets/infra-national-highways/">MoRTH</a></figcaption></figure>
+<section>
+<small>INDIA &nbsp; / &nbsp; COVERAGE</small>
+<h1>Where the data reaches</h1>
+<p>Find a mapped highway, then check the availability of police reports for a city. Map coverage alone says nothing about current traffic.</p>
+<label for="road">Highway label</label><select id="road"><option value="">All mapped roads</option></select>
+<p id="note">A label may repeat in different states. Sections from the two sources can overlap.</p>
+<hr>
+<h2>City police reports</h2>
+<p>Citywide activity, independent of the highway selection. No device location is needed.</p>
+<label for="city">Reporting area</label><select id="city"></select>
+<button id="read">Check active reports</button>
+<div role="status" id="status">Choose a city and check its feed.</div>
+<p id="age"></p><small><a href="https://api.reclaim.city/docs/#traffic">reclaim.city</a> · Updates older than 30 minutes are excluded. Missing reports cannot establish clear roads.</small>
+</section>
+</main>
+<footer><span>QueueWatch · Beyond the Fog</span><a href="./pilot.html">Parked device check →</a></footer>
+<script type="module">
+const el=id=>document.getElementById(id);
+const city=el('city'), road=el('road'), read=el('read');
+for(const name of ['Hyderabad','Bengaluru','Chennai','Delhi','Mumbai','Chandigarh','Pune'])city.add(new Option(name,name.toLowerCase()));
+let reports=null, seq=0;
+function clear(text){
+ reports=null;el('status').textContent=text;el('age').textContent='';
+}
+function show(){
+ if(!reports)return;
+ const now=Math.floor(Date.now()/1000), age=now-reports.time;
+ if(!navigator.onLine || age<0 || age>1800) return clear('No fresh report count available.');
+ const count=reports.times.filter(([start,end])=>start<=now && now<end).length;
+ el('status').textContent=count+' active city reports with locations';
+ el('age').textContent='Source updated '+Math.floor(age/60)+' min '+age%60+' s ago.';
+}
+city.onchange=()=>{seq++;read.disabled=false;clear('Check this city to load its reports.')};
+window.addEventListener('offline',()=>{seq++;read.disabled=false;clear('Offline. Reports unavailable.')});
+read.onclick=async()=>{
+ const token=++seq;
+ clear('Checking the source…');read.disabled=true;
+ try{
+ const res=await fetch('https://api.reclaim.city/traffic/v1/'+city.value+'/alerts?state=active',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+ if(!res.ok)throw Error();
+ const d=await res.json();
+ if(token!==seq)return;
+ const time=d.freshness?.source_updated;
+ if(d.city!==city.value||d.freshness?.ok!==true||!Number.isSafeInteger(time)||!Array.isArray(d.features))throw Error();
+ const times=new Map();
+ for(const f of d.features){
+ const p=f?.properties,g=f?.geometry;
+ const xy=(g?.type==='Point'?g:g?.geometries?.find(x=>x.type==='Point'))?.coordinates;
+ if(!p?.id||p.status!=='active'||!Array.isArray(xy)||!xy.every(Number.isFinite)||xy.length<2||xy[0]<67||xy[0]>99||xy[1]<6||xy[1]>38)continue;
+ const start=p.start??0,end=p.end??Number.MAX_SAFE_INTEGER;
+ if(Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&end>start)times.set(p.id,[start,end]);
+ }
+ reports={time,times:[...times.values()]};show();
+ }catch{if(token===seq)clear('Report feed unavailable.')}
+ finally{if(token===seq)read.disabled=false}
+};
+setInterval(show,1000);
+try{
+const bytes=Uint8Array.from(atob('/*NETWORK*/'),c=>c.charCodeAt(0));
+const routes=new Map(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
+const sorter=new Intl.Collator('en',{numeric:true});
+for(const label of [...routes.keys()].sort(sorter.compare))road.add(new Option(label,label));
+const ctx=document.querySelector('canvas').getContext('2d');
+function draw(){
+ const selected=road.value;
+ const lines=selected?routes.get(selected):[...routes.values()].flat();
+ let x=Infinity,y=Infinity,u=-Infinity,v=-Infinity;
+ for(const line of lines)for(let i=0;i<line.length;i+=2){
+ x=Math.min(x,line[i]);u=Math.max(u,line[i]);y=Math.min(y,line[i+1]);v=Math.max(v,line[i+1]);
+ }
+ const s=1150/Math.max(20,u-x,v-y);
+ ctx.clearRect(0,0,1240,1240);
+ ctx.strokeStyle=selected?'#81f6db':'#66c2b3';ctx.lineWidth=selected?4:1.3;ctx.lineCap='round';
+ for(const line of lines){
+ ctx.beginPath();
+ for(let i=0;i<line.length;i+=2){
+ const a=620+(line[i]-(x+u)/2)*s,b=620+(line[i+1]-(y+v)/2)*s;
+ if(i===0){ctx.moveTo(a,b);if(line.length===2)ctx.lineTo(a+.1,b)}else ctx.lineTo(a,b);
+ }
+ ctx.stroke();
+ }
+ el('mapname').textContent=selected||'India';
+ el('count').textContent=selected?lines.length.toLocaleString('en-IN')+' mapped sections':routes.size.toLocaleString('en-IN')+' labels';
+}
+road.onchange=draw;draw();
+}catch{el('count').textContent='Map unavailable in this browser.'}
+</script>
+</html>

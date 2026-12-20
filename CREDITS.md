@@ -33,3 +33,11 @@ The original project has no open-source license selected yet. Third-party compon
 - Hoonhee Cho, Jae-Young Kang, Yuhwan Jeong, Yunseo Yang, Wonyoung Lee, Youngho Kim and Kuk-Jin Yoon, KAIST, [DSERT-RoLL](https://jeongyh98.github.io/dsert-roll/), CVPR 2026. The [dataset](https://huggingface.co/datasets/jeongyh98/DSERT-RoLL/tree/a8e1162b1cc5c95e50ff2020d206af965758ddef) is marked [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Evaluation converted RGB to luminance locally. Only aggregate measurements are reported. No images are bundled.
 - The [offline road package](docs/offline/nh65.json) contains geometry via OSRM, derived bends and signal areas derived from the dated pilot extract, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The packaged data is available under that license.
 - AndroidX CameraX supplies the one-frame analysis interface. No model or device video is distributed.
+
+## India expansion
+
+- [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Overpass, 20 December 2026. The osm.qwr database and OSM-derived display data are supplied under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Database and build instructions](docs/INDIA.md).
+- [MoRTH via India Geodata](https://yashveeeeeeer.github.io/india-geodata/datasets/infra-national-highways/), GatiShakti highway Parquet, listed as CC0 1.0. The separate india.qwr package filters and simplifies existing identified roads.
+- [Reclaim traffic](https://api.reclaim.city/docs/#traffic) aggregates police publications in Hyderabad, Bengaluru, Chennai, Delhi, Mumbai, Chandigarh and Pune. Only aggregate counts are recorded in the evaluation.
+- Amazon Location Routes V2 provided the signed departure-time tests. TomTom Traffic Flow is an optional authenticated connector. Provider terms apply. No provider keys are distributed.
+- Python preparation uses DuckDB, Shapely and ijson. The optional network test uses JSON-java. The Android preview screenshot is from the team's prior NH 44 device test.

@@ -4,7 +4,11 @@
 
 # QueueWatch — Beyond the Fog
 
-What can a phone tell you about a highway obscured by fog? QueueWatch starts with public bus observations and shows where the evidence runs out.
+Two buses slow near the same signal in winter fog. Is a queue forming? QueueWatch checks nearby stops, traffic police updates and observation times before interpreting a slowdown.
+
+**[India road explorer](https://bavanvrmk.github.io/QueueWatch/india.html)** · [Live data and test results](docs/INDIA.md) · [Submission](docs/SUBMISSION.md) · [Final tasks](docs/FINAL-TASKS.md)
+
+Android searches 1,330 road labels offline. The browser can check seven city police feeds and five live bus corridors. Amazon Location adds on-demand car-route estimates. An empty feed cannot establish a clear road. The national build awaits physical phone testing.
 
 **Today** · A [native Android phone check](android/README.md) with [private road reports](docs/ROAD-EVENTS.md), highway dashboard, opt-in browser check for location and motion, and a [completed AWS Mumbai pilot](docs/AWS-PILOT.md). The public site uses direct feeds.
 
