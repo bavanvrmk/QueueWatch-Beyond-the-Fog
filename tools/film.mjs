@@ -61,7 +61,7 @@ try {
   await frame(
     'PARKED CHECK &nbsp; / &nbsp; DESKTOP',
     'The device can say no.',
-    'This browser denied location. Device checks stay separate from bus reports. The native Android build still needs a new parked test.',
+    'This browser denied location. Device checks stay separate from bus reports. A separate Android 16 test verified the camera, two offline voices and a private withdrawal.',
     await p.locator('section').last().screenshot(),
   );
   const q = await browser.newPage({ viewport: { width: 850, height: 1000 } });
@@ -108,7 +108,7 @@ try {
     'FIELD REVIEW &nbsp; / &nbsp; 19 DEC 2026',
     'One usable comparison.',
     'Two late runs covered five corridors. No confirmed queue or independent negative was available. Precision and recall remain unknown.',
-    '<b>135</b>corridor observations<small>27 rounds × 5 roads</small><br><small>No vehicle control or visibility estimate</small><small>github.com/bavanvrmk/QueueWatch-Beyond-the-Fog</small>',
+    '<b>135</b>corridor observations<small>27 rounds × 5 roads</small><br><small>No vehicle control or visibility estimate</small><small style="font-size:23px">github.com/bavanvrmk/QueueWatch-Beyond-the-Fog</small>',
     10,
   );
 } finally {
