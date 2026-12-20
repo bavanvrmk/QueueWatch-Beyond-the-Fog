@@ -1,0 +1,174 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: QueueWatch NH 65 temporary bus monitoring pilot with expiring private state and an aggregate-only public API.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+Parameters:
+  EnablePilot:
+    Type: String
+    AllowedValues: ['true','false']
+    Default: 'false'
+  StopAtUTC:
+    Type: String
+    Description: Mandatory UTC end time for the test in YYYY-MM-DDTHH:MM:SS format
+    AllowedPattern: '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+Conditions:
+  Active: !Equals [!Ref EnablePilot, 'true']
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    CodeUri: dist/pilot/
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        TABLE: !Ref Snapshots
+Resources:
+  Snapshots:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: corridor
+          AttributeType: S
+      KeySchema:
+        - AttributeName: corridor
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+  History:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: corridor
+          AttributeType: S
+      KeySchema:
+        - AttributeName: corridor
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+  Pepper:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      GenerateSecretString:
+        PasswordLength: 48
+        ExcludePunctuation: true
+  Polls:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 90
+      MessageRetentionPeriod: 120
+  Ingest:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: aws/worker.work
+      MemorySize: 256
+      Timeout: 14
+      Environment:
+        Variables:
+          HISTORY: !Ref History
+          SECRET: !Ref Pepper
+          STOP_AT: !Ref StopAtUTC
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt Snapshots.Arn
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt History.Arn
+            - Effect: Allow
+              Action: secretsmanager:GetSecretValue
+              Resource: !Ref Pepper
+            - Effect: Allow
+              Action:
+                - sqs:ReceiveMessage
+                - sqs:DeleteMessage
+                - sqs:GetQueueAttributes
+              Resource: !GetAtt Polls.Arn
+      Events:
+        Tick:
+          Type: SQS
+          Properties:
+            Enabled: !If [Active, true, false]
+            Queue: !GetAtt Polls.Arn
+            BatchSize: 1
+  Dispatcher:
+    Type: AWS::Serverless::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Schedule delayed polls without charging Lambda for idle time.
+        must: Keep the schedule opt-in. Use UTC with milliseconds for Scheduler and the same cutoff in the worker.
+    Properties:
+      Handler: aws/worker.dispatch
+      Timeout: 6
+      Environment:
+        Variables:
+          QUEUE: !Ref Polls
+          STOP_AT: !Ref StopAtUTC
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !GetAtt Polls.Arn
+      Events:
+        Poll:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(1 minute)
+            State: !If [Active, ENABLED, DISABLED]
+            EndDate: !Sub '${StopAtUTC}.000Z'
+            FlexibleTimeWindow:
+              Mode: 'OFF'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+  PublicApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['https://bavanvrmk.github.io']
+        AllowMethods: [GET]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 8
+        ThrottlingRateLimit: 3
+  Reader:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: aws/pilot.api
+      Timeout: 6
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt Snapshots.Arn
+      Events:
+        Summary:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PublicApi
+            Method: GET
+            Path: /v1/corridors/{id}
+  DispatchLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Dispatcher}'
+      RetentionInDays: 7
+  CollectorLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Ingest}'
+      RetentionInDays: 7
+  ReaderLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Reader}'
+      RetentionInDays: 7
+Outputs:
+  Collector:
+    Value: !Ref Ingest
+  Endpoint:
+    Value: !Sub 'https://${PublicApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/v1/corridors/mumbai-road'

@@ -1,0 +1,2175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Inspect reported bus GPS positions, rolling travel speeds and traffic police reports along Indian highway corridors.">
+<title>QueueWatch · Indian highway observations</title>
+<style>* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+.pickers {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pickers label {
+  flex: 1;
+}
+.intro {
+  flex-wrap: wrap;
+}
+.pickers select {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .pickers {
+    flex-direction: column;
+  }
+}
+:root {
+  --ink: #122431;
+  --paper: #f6f5ef;
+  --line: #d4dbd6;
+  --mint: #7deacb;
+  --accent: #ff733d;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.55 'Segoe UI',
+    Arial,
+    sans-serif;
+  margin: 0;
+}
+header,
+main {
+  width: min(1220px, 92vw);
+  margin: auto;
+}
+header,
+.brand,
+.intro,
+.bar,
+footer,
+dl div,
+.summary,
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+header {
+  padding: 19px 0;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -1.3px;
+  gap: 4px;
+}
+.mono {
+  font:
+    bold 12px/1.4 Consolas,
+    monospace;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #52615f;
+}
+#status {
+  margin-left: auto;
+  letter-spacing: 0.7px;
+  color: #9b481f;
+}
+#status[data-ok='yes'] {
+  color: #00775a;
+}
+.intro {
+  align-items: end;
+  margin: 32px 0 22px;
+}
+h1,
+h2,
+p,
+dl {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(35px, 4vw, 56px);
+  letter-spacing: -0.055em;
+  line-height: 1.16;
+  margin: 6px 0;
+}
+h2 {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  margin: 3px 0;
+}
+p,
+footer {
+  font-size: 14px;
+  color: #53625f;
+}
+button,
+select {
+  font:
+    600 14px 'Segoe UI',
+    Arial,
+    sans-serif;
+  background: #fff;
+  border: 1px solid #c7d0cc;
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 11px 15px;
+  cursor: pointer;
+}
+button:hover,
+select:hover {
+  background: #e0f4ec;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #2976b4;
+  outline-offset: 2px;
+}
+label {
+  font-size: 13px;
+  color: #51615b;
+  display: grid;
+  gap: 5px;
+}
+select {
+  min-width: 215px;
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  background: #0d1d29;
+  color: white;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.map {
+  background: radial-gradient(ellipse at 50% 50%, #233e4e, transparent 78%);
+  padding: 24px 26px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#updated,
+.map p,
+.legend {
+  color: #b3cbd4;
+  font-size: 13px;
+}
+.legend {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.legend span:first-child {
+  color: var(--mint);
+}
+.legend span:nth-child(2) {
+  color: #ffa37a;
+}
+.map p {
+  margin-top: 8px;
+}
+#diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+aside {
+  background: #172e3d;
+  padding: 26px;
+}
+aside .mono {
+  color: var(--mint);
+}
+.metric {
+  margin-top: 12px;
+  color: #c2d8dc;
+}
+.metric strong {
+  font-size: 60px;
+  color: white;
+  letter-spacing: -3px;
+  line-height: 1.15;
+  margin-right: 8px;
+}
+aside p,
+dt {
+  color: #bfd1d9;
+  font-size: 14px;
+}
+aside p {
+  min-height: 44px;
+}
+dl {
+  margin-top: 16px;
+}
+dl div {
+  border-top: 1px solid #344f60;
+  padding: 10px 0;
+}
+dd {
+  font:
+    600 15px Consolas,
+    monospace;
+  margin: 0;
+}
+.summary {
+  justify-content: start;
+  padding: 16px 20px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 14px 0 30px;
+  font-size: 14px;
+}
+.summary b {
+  flex-shrink: 0;
+}
+#issues:not(:empty) {
+  margin: 0 0 14px;
+  padding: 10px 15px;
+  background: #ffe2d1;
+  border-left: 3px solid #e3461c;
+  font-size: 14px;
+}
+.links .bar {
+  margin-bottom: 7px;
+}
+#table {
+  margin: 15px 0 8px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 95px 95px 90px 90px;
+  gap: 10px;
+  text-align: right;
+  align-items: center;
+  border: 1px solid transparent;
+  border-bottom: 1px solid var(--line);
+  padding: 12px;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.row span:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.row span:not(:first-child) {
+  white-space: nowrap;
+}
+button.row {
+  background: transparent;
+  font-weight: 500;
+  border-radius: 0;
+}
+.row.head {
+  background: #e9ebe6;
+  color: #495c59;
+  font-size: 12px;
+  font-weight: 600;
+}
+.row[aria-pressed='true'],
+.row:hover:not(.head) {
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #91afa4;
+}
+.row[aria-pressed='true'] {
+  box-shadow: inset 4px 0 var(--accent);
+}
+.slower {
+  color: #ae3e12;
+  font-weight: 700;
+}
+details {
+  margin-top: 26px;
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+details p,
+#sources {
+  margin: 10px 0;
+}
+#sources {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+a {
+  color: #076053;
+  text-underline-offset: 3px;
+}
+footer {
+  padding: 18px 0 30px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 20px;
+    padding: 18px;
+  }
+  dl {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin: 0;
+  }
+  .metric {
+    margin: 0;
+  }
+  .metric strong {
+    font-size: 44px;
+  }
+  .map {
+    padding: 18px;
+  }
+  .intro,
+  .links .bar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  dd {
+    font-size: 13px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 75px 75px 70px 60px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 31px;
+  }
+  #status {
+    order: 3;
+    width: 100%;
+    font-size: 11px;
+  }
+  .intro {
+    margin: 18px 0;
+  }
+  .mono {
+    font-size: 10px;
+  }
+  button,
+  select {
+    font-size: 13px;
+  }
+  .map {
+    padding: 15px 10px;
+  }
+  .map .bar {
+    font-size: 14px;
+    gap: 4px;
+  }
+  #updated,
+  .legend,
+  .map p {
+    font-size: 11px;
+  }
+  .legend {
+    gap: 4px 16px;
+  }
+  aside {
+    display: block;
+    padding: 14px;
+  }
+  .metric strong {
+    font-size: 34px;
+  }
+  aside p {
+    min-height: 0;
+  }
+  dl {
+    margin-top: 6px;
+  }
+  dl div {
+    padding: 4px 0;
+  }
+  .summary {
+    align-items: start;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) 42px 42px 44px;
+    gap: 5px;
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+  .row.head {
+    font-size: 10px;
+  }
+  .row span:nth-child(4) {
+    display: none;
+  }
+  footer {
+    gap: 8px;
+  }
+}
+
+.evidence {
+  margin-top: 18px;
+  padding: 22px 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.evidence .bar {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+  color: #48625d;
+}
+.counts div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+}
+.counts div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.counts b {
+  color: #075e50;
+  font-size: 24px;
+}
+#group:not(:empty) {
+  color: #81420e;
+  font-weight: 650;
+  margin: 10px 0;
+}
+@media (max-width: 650px) {
+  .evidence {
+    padding: 15px;
+  }
+  .counts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .counts div + div {
+    border: 0;
+    padding-left: 0;
+  }
+  .counts b {
+    font-size: 19px;
+  }
+  .evidence h2 {
+    font-size: 22px;
+  }
+  .evidence label {
+    width: 100%;
+  }
+}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 50 40" width="40" aria-hidden="true"><path d="M24 4H12L1 20l11 16h12L13 20zm18 0H30L19 20l11 16h12L31 20z" fill="#ff5828"/></svg>QueueWatch</div>
+<span class="mono" id="status" role="status">Connecting</span><button id="refresh">↻ Refresh</button></header>
+<main>
+<div class="intro"><div><div class="mono">India &nbsp; / &nbsp; Highway monitor</div><h1 id="title">Highway observations</h1><p id="route"></p></div>
+<div class="pickers">
+<label>Observation source<select id="mode"><option value="direct">Direct · this tab</option><option value="aws" disabled>AWS · not configured</option></select></label>
+<label>Choose a corridor<select id="corridor"></select></label></div></div>
+<p style="margin-bottom:16px"><a href="./pilot.html">Beyond the Fog · Check this device while parked →</a></p>
+<div id="issues" role="status"></div>
+<section class="panel">
+<div class="map">
+<div class="bar"><b id="mapTitle">Bus positions</b><span id="updated"></span></div>
+<div id="diagram"></div>
+<div class="legend" id="legend"><span>● &nbsp;GPS fix</span><span>━ &nbsp;Selected link</span><span>Direction unknown includes stopped buses</span></div>
+<p id="scope"></p>
+</div>
+<aside>
+<div class="mono" id="provider">Vehicle observations</div>
+<div class="metric"><strong id="value">—</strong><span>km/h</span></div>
+<p id="readout">Waiting for GPS reports</p>
+<dl><div><dt>Fixes ≤ 120 s</dt><dd id="fresh">—</dd></div>
+<div><dt>Reporting speed</dt><dd id="sample">—</dd></div>
+<div><dt>Queue tail</dt><dd>Unconfirmed</dd></div>
+</dl>
+</aside></section>
+<section class="evidence" aria-labelledby="decision">
+<div class="bar"><div><div class="mono" id="history">Direct feed · This tab · 5 min window</div><h2 id="decision" role="status">Checking observations</h2></div>
+<label><span id="filterLabel">Direction for drops and links</span><select id="direction"></select></label></div>
+<p id="reason"></p>
+<div class="counts"><div>Distinct buses with active drops<b id="active">—</b></div><div>Rapid · 4–30 s<b id="rapid">—</b></div><div>Coarse · 31–75 s<b id="coarse">—</b></div></div>
+<p id="group"></p>
+<p>Each drop is a loss of at least 20 km/h to 15 km/h or less. The median above includes both directions. When present, a yellow bracket marks the observed group. Its length cannot establish queue length.</p>
+<p id="poll" hidden></p>
+</section>
+<section class="summary"><b>Traffic police</b><div id="alerts">Checking available reports…</div></section>
+<section class="links">
+<div class="bar"><div><div class="mono">Rolling 60 minutes</div><h2>Stop-to-stop bus speeds</h2></div></div>
+<p id="window"></p><div id="slow"></div>
+<p>Includes stops and signals. Select a link to highlight its span above. Routes can overlap.</p>
+<div id="table"></div><button id="more" hidden></button>
+</section>
+<details open><summary>Data sources &amp; freshness</summary>
+<div id="sources"></div>
+<p>Only GPS fixes within 20 m of the road line are included. This can miss highway buses and still include buses on closer service roads. A bus speed is not the speed of all traffic. Missing evidence never means the road is clear.</p>
+<p id="cadence">GPS refreshes every 15 seconds while visible. Links and reports refresh every two minutes.</p>
+<p>Times are IST. This research dashboard is unsuitable for driving decisions.</p>
+<button id="download" disabled>Export aggregate evidence ↓</button>
+</details>
+<footer><span>Data via <a href="https://api.reclaim.city/docs/">reclaim.city</a> · <a href="https://www.reclaimchennai.city/">Reclaim Chennai</a></span>
+<span>Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> via <a href="https://project-osrm.org/">OSRM</a></span>
+<a href="https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog">Source ↗</a></footer>
+</main>
+<script type="module">const endpoint="";
+// Road geometry only. OpenStreetMap contributors, ODbL, via OSRM. See CREDITS.md.
+const ROADS = [{"id":"mumbai-road","ref":"NH 65","city":"hyderabad","network":"tgsrtc","label":"Hyderabad","agency":"TGSRTC","a":"Hydernagar","b":"Patancheru","xy":[[78.384927,17.499275],[78.384894,17.499075],[78.38418,17.499177],[78.383016,17.499346],[78.382827,17.499361],[78.382667,17.499364],[78.382369,17.499339],[78.381913,17.499253],[78.381144,17.499011],[78.38066,17.498834],[78.380084,17.498581],[78.379865,17.498479],[78.379415,17.49826],[78.379376,17.498241],[78.378648,17.497879],[78.378159,17.497636],[78.377767,17.497435],[78.377378,17.497263],[78.377137,17.497185],[78.376991,17.497151],[78.376515,17.497044],[78.375638,17.496875],[78.375551,17.496849],[78.37488,17.496642],[78.374379,17.496493],[78.374179,17.496466],[78.373999,17.496457],[78.373684,17.496462],[78.372753,17.496469],[78.372352,17.496472],[78.371487,17.496483],[78.37026,17.496478],[78.369206,17.496519],[78.367539,17.496504],[78.3674,17.496504],[78.366198,17.496448],[78.365866,17.496437],[78.365569,17.496427],[78.365416,17.496435],[78.365274,17.496442],[78.363708,17.496521],[78.363119,17.496563],[78.362928,17.49657],[78.362635,17.496558],[78.361607,17.496568],[78.361286,17.496564],[78.361093,17.496534],[78.360923,17.496488],[78.360679,17.496432],[78.360383,17.496359],[78.360308,17.496335],[78.360168,17.496303],[78.360028,17.49627],[78.359705,17.496194],[78.359264,17.496097],[78.358751,17.495968],[78.358378,17.495856],[78.358308,17.495841],[78.357884,17.49573],[78.357465,17.495618],[78.357095,17.495508],[78.356962,17.495468],[78.356927,17.495458],[78.356916,17.495455],[78.356613,17.495374],[78.356495,17.495343],[78.356381,17.495312],[78.356059,17.495222],[78.355792,17.495148],[78.355335,17.495022],[78.354877,17.494901],[78.35439,17.49477],[78.354111,17.494695],[78.35364,17.494573],[78.352974,17.494407],[78.352876,17.494386],[78.352677,17.494343],[78.352626,17.494324],[78.352427,17.494275],[78.351512,17.494094],[78.351338,17.494063],[78.351206,17.494042],[78.351074,17.494026],[78.350772,17.493983],[78.350492,17.493943],[78.350176,17.4939],[78.349985,17.49388],[78.349469,17.493886],[78.349215,17.493931],[78.349147,17.493943],[78.349028,17.493974],[78.348973,17.493988],[78.348882,17.49401],[78.348746,17.494053],[78.348618,17.494097],[78.348399,17.494182],[78.348337,17.494207],[78.348094,17.49429],[78.347926,17.494349],[78.347741,17.494414],[78.347459,17.494499],[78.347437,17.494505],[78.347223,17.494561],[78.347221,17.494561],[78.347151,17.494573],[78.34691,17.494612],[78.346338,17.494704],[78.346215,17.494722],[78.346075,17.494741],[78.345788,17.494782],[78.345535,17.494827],[78.345177,17.49487],[78.34508,17.494885],[78.344973,17.494901],[78.344646,17.49494],[78.343943,17.495004],[78.343381,17.495063],[78.342873,17.495101],[78.342651,17.495126],[78.342399,17.495135],[78.342135,17.495147],[78.341922,17.495146],[78.341746,17.495145],[78.341719,17.495145],[78.341366,17.495132],[78.341302,17.49513],[78.341233,17.495123],[78.341031,17.495104],[78.340855,17.495091],[78.340556,17.495077],[78.340269,17.495067],[78.340127,17.495052],[78.339933,17.495051],[78.339717,17.49506],[78.339536,17.495071],[78.339204,17.495114],[78.339024,17.495142],[78.338905,17.49516],[78.338382,17.495241],[78.337951,17.495315],[78.337934,17.495319],[78.337688,17.495355],[78.337442,17.495391],[78.336886,17.495419],[78.336781,17.495427],[78.336482,17.495434],[78.33631,17.495439],[78.33599,17.495445],[78.335288,17.495463],[78.334992,17.495482],[78.334865,17.495485],[78.334806,17.495486],[78.334574,17.495491],[78.334316,17.495493],[78.334053,17.495467],[78.333935,17.49545],[78.33388,17.495441],[78.333498,17.495384],[78.333392,17.495357],[78.333368,17.495351],[78.333348,17.495346],[78.333259,17.495327],[78.333106,17.495294],[78.332863,17.495226],[78.332599,17.495167],[78.332342,17.495107],[78.332266,17.495095],[78.331896,17.495039],[78.331363,17.494998],[78.330583,17.494951],[78.330463,17.494943],[78.32994,17.494903],[78.329559,17.494841],[78.329366,17.494814],[78.329208,17.4948],[78.329055,17.494814],[78.328894,17.49481],[78.328719,17.494817],[78.328602,17.494818],[78.328498,17.494826],[78.328312,17.49484],[78.327985,17.494864],[78.327622,17.494891],[78.327609,17.494892],[78.327551,17.494895],[78.327371,17.494904],[78.327037,17.494921],[78.326946,17.494921],[78.326731,17.494922],[78.326568,17.494922],[78.326242,17.494933],[78.325327,17.494939],[78.325215,17.49494],[78.324904,17.494935],[78.324549,17.494952],[78.324393,17.494956],[78.324193,17.494949],[78.323742,17.494962],[78.323172,17.494959],[78.322788,17.49496],[78.322727,17.494962],[78.322493,17.494961],[78.322341,17.494962],[78.321285,17.494964],[78.320966,17.494967],[78.32065,17.494972],[78.319074,17.495022],[78.318889,17.495026],[78.318776,17.495028],[78.317417,17.495072],[78.31731,17.495089],[78.317151,17.495114],[78.317073,17.495134],[78.316857,17.495179],[78.316358,17.495351],[78.315925,17.495534],[78.315584,17.495755],[78.315251,17.496045],[78.315134,17.496167],[78.315015,17.49633],[78.314866,17.496535],[78.314745,17.49672],[78.314714,17.496786],[78.31446,17.497314],[78.314092,17.498077],[78.313867,17.498556],[78.313827,17.49864],[78.313684,17.498885],[78.313085,17.499907],[78.313074,17.499925],[78.313025,17.500009],[78.312799,17.500394],[78.312595,17.500742],[78.312304,17.501267],[78.312029,17.501764],[78.311938,17.50192],[78.311881,17.502017],[78.311675,17.50231],[78.311407,17.502615],[78.311375,17.502651],[78.311245,17.502768],[78.310754,17.503141],[78.310643,17.503221],[78.310124,17.503507],[78.310095,17.503523],[78.30998,17.503589],[78.308758,17.504259],[78.308534,17.50438],[78.308229,17.504546],[78.307859,17.504747],[78.307362,17.50502],[78.306999,17.505224],[78.306036,17.505773],[78.305893,17.505855],[78.305337,17.506172],[78.304836,17.506446],[78.304457,17.506663],[78.304181,17.506827],[78.303934,17.506969],[78.302604,17.507732],[78.302384,17.507847],[78.302197,17.507963],[78.302054,17.50804],[78.30192,17.508117],[78.301562,17.508315],[78.30133,17.508461],[78.300623,17.508859],[78.300338,17.509019],[78.300004,17.509193],[78.299762,17.509306],[78.299684,17.509342],[78.299309,17.509498],[78.298783,17.50971],[78.298705,17.509741],[78.297415,17.510252],[78.297155,17.510356],[78.297012,17.510412],[78.296617,17.510569],[78.296358,17.510662],[78.296187,17.510724],[78.295735,17.510887],[78.294694,17.511285],[78.294466,17.511372],[78.294356,17.511414],[78.293977,17.511559],[78.292363,17.512177],[78.292106,17.512274],[78.292049,17.512297],[78.291539,17.512492],[78.290357,17.512944],[78.290006,17.513061],[78.289746,17.513147],[78.289586,17.513193],[78.289447,17.513233],[78.289372,17.513255],[78.28919,17.513307],[78.288737,17.513438],[78.28835,17.513549],[78.28819,17.513595],[78.288129,17.513613],[78.288037,17.513639],[78.2875,17.513793],[78.287223,17.513872],[78.286594,17.514052],[78.286429,17.514099],[78.284882,17.514542],[78.284816,17.514563],[78.284512,17.51466],[78.284277,17.514774],[78.284043,17.514903],[78.283622,17.515155],[78.282949,17.515563],[78.282439,17.515935],[78.282426,17.515944],[78.281731,17.516444],[78.281158,17.516847],[78.280606,17.517252],[78.279896,17.517822],[78.279734,17.517952],[78.279332,17.518275],[78.279256,17.518327],[78.278931,17.518546],[78.278515,17.518847],[78.278118,17.519149],[78.277763,17.519443],[78.277469,17.51971],[78.277387,17.519795],[78.277128,17.520065],[78.276523,17.520673],[78.276095,17.521061],[78.275598,17.52151],[78.275161,17.521872],[78.27466,17.522325],[78.274378,17.522577],[78.273412,17.523464],[78.273353,17.523513],[78.273294,17.523562],[78.272421,17.52421],[78.271962,17.524572],[78.270931,17.525359],[78.269727,17.526304],[78.26899,17.526894],[78.268097,17.527622],[78.267134,17.528415]]},{"id":"medchal","ref":"NH 44","city":"hyderabad","network":"tgsrtc","label":"Hyderabad","agency":"TGSRTC","a":"Kompally approach","b":"Medchal","xy":[[78.480566,17.51657],[78.480704,17.516509],[78.480931,17.516993],[78.4813,17.517776],[78.481359,17.517902],[78.481505,17.518252],[78.481794,17.518985],[78.4819,17.519289],[78.481939,17.519401],[78.4822,17.520443],[78.482542,17.521818],[78.48272,17.522538],[78.482838,17.522892],[78.483138,17.52368],[78.483446,17.524311],[78.483776,17.524954],[78.484311,17.525813],[78.484632,17.52626],[78.484782,17.526495],[78.485373,17.52742],[78.486516,17.529301],[78.486533,17.529332],[78.487632,17.530982],[78.487682,17.531056],[78.488108,17.531804],[78.488207,17.531997],[78.488345,17.532268],[78.488478,17.53253],[78.488539,17.532692],[78.488695,17.53311],[78.488969,17.533896],[78.489022,17.534048],[78.489314,17.535042],[78.489351,17.535191],[78.489573,17.535988],[78.489648,17.536256],[78.490195,17.53811],[78.490259,17.538347],[78.490292,17.538433],[78.490414,17.538841],[78.490447,17.53895],[78.490482,17.539069],[78.490585,17.539545],[78.490813,17.540296],[78.490835,17.540376],[78.490955,17.540848],[78.490996,17.541005],[78.491058,17.541287],[78.491327,17.542323],[78.491446,17.54286],[78.491469,17.542965],[78.491554,17.543346],[78.491708,17.543943],[78.491771,17.544186],[78.491924,17.544753],[78.492515,17.546897],[78.49255,17.547029],[78.492639,17.547364],[78.493054,17.54884],[78.4931,17.549011],[78.493197,17.549373],[78.493238,17.54957],[78.493397,17.550046],[78.493478,17.550319],[78.493496,17.550382],[78.493562,17.550605],[78.49373,17.55132],[78.493841,17.551966],[78.493884,17.552431],[78.493874,17.552892],[78.493798,17.553498],[78.493719,17.553826],[78.493565,17.554325],[78.493343,17.554971],[78.492991,17.555795],[78.492643,17.556701],[78.492525,17.557139],[78.492439,17.557522],[78.4924,17.557854],[78.492408,17.558152],[78.49241,17.558257],[78.492497,17.558864],[78.492619,17.559532],[78.492662,17.559854],[78.492888,17.561294],[78.493263,17.563484],[78.493337,17.563895],[78.493393,17.56419],[78.493458,17.564446],[78.493564,17.564923],[78.493579,17.565004],[78.493721,17.56577],[78.493849,17.566462],[78.493914,17.567035],[78.493871,17.567516],[78.4937,17.568911],[78.493585,17.569604],[78.493404,17.569801],[78.493333,17.57047],[78.493271,17.571058],[78.493251,17.57121],[78.493191,17.571531],[78.493182,17.571656],[78.49308,17.572365],[78.492771,17.573286],[78.49251,17.573843],[78.491981,17.575088],[78.491888,17.575565],[78.491754,17.575995],[78.491708,17.576141],[78.491677,17.576399],[78.491676,17.576545],[78.491555,17.576897],[78.491239,17.577918],[78.491172,17.578134],[78.491116,17.578315],[78.490931,17.578951],[78.490881,17.579257],[78.490834,17.579544],[78.490792,17.580086],[78.490804,17.580685],[78.490834,17.581078],[78.49091,17.581774],[78.491005,17.582254],[78.491023,17.582342],[78.491353,17.583769],[78.491449,17.584182],[78.491521,17.584494],[78.491608,17.585073],[78.491527,17.585401],[78.491685,17.586202],[78.491856,17.587126],[78.492044,17.588044],[78.492175,17.588676],[78.492236,17.589087],[78.492374,17.589748],[78.492505,17.590156],[78.492615,17.590722],[78.492684,17.591243],[78.492709,17.59157],[78.492721,17.591696],[78.492742,17.59244],[78.492687,17.5931],[78.492578,17.594364],[78.492561,17.594652],[78.492666,17.595164],[78.492656,17.595387],[78.492655,17.595658],[78.492657,17.595886],[78.492674,17.596956],[78.492673,17.597265],[78.492631,17.598083],[78.492613,17.598276],[78.492569,17.598621],[78.492551,17.598763],[78.492538,17.598899],[78.492437,17.599462],[78.49229,17.600092],[78.49221,17.600453],[78.492113,17.600785],[78.492052,17.600978],[78.491985,17.601166],[78.491898,17.601388],[78.491765,17.601698],[78.491717,17.601825],[78.491572,17.602169],[78.49091,17.603741],[78.490533,17.604633],[78.49051,17.604687],[78.490484,17.604751],[78.490427,17.604887],[78.490277,17.605224],[78.48948,17.607018],[78.488106,17.610113],[78.488088,17.610153],[78.48792,17.610481],[78.487905,17.610519],[78.487427,17.611444],[78.486837,17.612583],[78.486575,17.613088],[78.486177,17.613954],[78.486052,17.614343],[78.485994,17.614595],[78.485961,17.614742],[78.485941,17.614897],[78.485914,17.615112],[78.485889,17.615311],[78.485876,17.615409],[78.485804,17.615976],[78.485766,17.61628],[78.485737,17.616541],[78.485724,17.617264],[78.485728,17.617606],[78.485737,17.61829],[78.485755,17.619732],[78.485817,17.622695],[78.485972,17.62496],[78.486039,17.6258],[78.486079,17.626416],[78.486119,17.626911],[78.486142,17.627195],[78.486163,17.627467],[78.48618,17.627714],[78.486178,17.627952],[78.486168,17.62812],[78.486132,17.628316],[78.486091,17.628513],[78.486024,17.628679],[78.485844,17.62906],[78.485427,17.629719],[78.485143,17.630189],[78.485097,17.630265],[78.484851,17.630744],[78.48475,17.631097],[78.484709,17.631304],[78.484701,17.631513],[78.484716,17.631981],[78.484734,17.632112],[78.484754,17.632239],[78.484957,17.633648],[78.485051,17.634294],[78.485071,17.634402],[78.485102,17.634658],[78.485124,17.63484],[78.485126,17.634854]]},{"id":"delhi","ref":"NH 44","city":"delhi","network":"delhi","label":"Delhi","agency":"DTC + Cluster","a":"Mukarba Chowk","b":"Alipur approach","xy":[[77.154041,28.73922],[77.153653,28.740451],[77.153493,28.740894],[77.153419,28.741069],[77.153381,28.741175],[77.149679,28.75261],[77.149628,28.752768],[77.149544,28.753023],[77.145515,28.7653],[77.145213,28.766219],[77.144856,28.767308],[77.144399,28.768766],[77.143856,28.770691],[77.143572,28.771744],[77.143515,28.771963],[77.143496,28.772028],[77.141539,28.780858],[77.141517,28.780956],[77.141351,28.781704],[77.141268,28.782298],[77.141221,28.782688],[77.140836,28.786131],[77.140876,28.786989],[77.140998,28.787713],[77.141146,28.78846],[77.141389,28.789108],[77.141885,28.789932],[77.142642,28.791045],[77.143305,28.792195],[77.143656,28.793106],[77.143823,28.793955],[77.143841,28.79468],[77.143802,28.795273],[77.143745,28.79581],[77.143474,28.798379],[77.14347,28.798412]]},{"id":"gst","ref":"NH 32","city":"chennai","network":"mapsv2","label":"Chennai","agency":"MTC","a":"Perungalathur","b":"Urapakkam","xy":[[80.098486,12.908812],[80.098406,12.908752],[80.098383,12.908735],[80.098321,12.908681],[80.097816,12.90812],[80.096936,12.906978],[80.096237,12.906088],[80.095662,12.905286],[80.095419,12.904934],[80.094584,12.903824],[80.09411,12.90325],[80.093544,12.902634],[80.092537,12.901295],[80.091536,12.900025],[80.091453,12.899915],[80.089521,12.897344],[80.089502,12.897312],[80.089422,12.897207],[80.089128,12.89682],[80.088239,12.895633],[80.088187,12.895563],[80.088159,12.895526],[80.088026,12.895321],[80.086064,12.892715],[80.085597,12.892075],[80.085269,12.891534],[80.084911,12.890706],[80.084742,12.890314],[80.084663,12.890129],[80.084028,12.888601],[80.08352,12.887276],[80.082371,12.884628],[80.08221,12.884211],[80.081797,12.883254],[80.081215,12.881786],[80.081096,12.881485],[80.080537,12.880098],[80.080344,12.879609],[80.080049,12.878841],[80.07983,12.878257],[80.079718,12.877959],[80.079309,12.876836],[80.078658,12.875145],[80.078502,12.874731],[80.07808,12.873705],[80.077275,12.871595],[80.077226,12.871488],[80.076755,12.870274],[80.076571,12.869828],[80.076551,12.869765],[80.076529,12.869714],[80.07652,12.869683],[80.076272,12.869024],[80.075372,12.866679],[80.07452,12.86444],[80.074096,12.863327],[80.074038,12.863174],[80.073906,12.862833],[80.073711,12.862331],[80.073668,12.862221],[80.073387,12.861711],[80.073227,12.861419],[80.073188,12.861358],[80.073072,12.861175],[80.072807,12.860756],[80.072288,12.859975],[80.072195,12.859843],[80.071817,12.859306],[80.071176,12.858452],[80.07082,12.858007],[80.07077,12.857944],[80.070231,12.857271],[80.070109,12.85711],[80.069718,12.856594],[80.069369,12.856099],[80.069128,12.855785],[80.068385,12.854823],[80.06825,12.854646],[80.067898,12.854163],[80.067276,12.853334],[80.066588,12.85239],[80.066219,12.851853],[80.066097,12.851677],[80.065841,12.851319],[80.065694,12.851113],[80.064932,12.850021],[80.064758,12.849784],[80.064092,12.848874],[80.063054,12.847469],[80.062353,12.846558],[80.06208,12.846226],[80.06172,12.845812],[80.061545,12.845616]]},{"id":"guntur","ref":"NH 16","city":"andhra-pradesh","network":"apsrtc","label":"Andhra Pradesh","agency":"APSRTC","a":"Mangalagiri","b":"Guntur approach","xy":[[80.555804,16.408405],[80.55562,16.408003],[80.555044,16.406902],[80.553967,16.404986],[80.552784,16.402882],[80.552486,16.402442],[80.55223,16.402104],[80.552026,16.401854],[80.551618,16.40137],[80.55138,16.401092],[80.551161,16.400806],[80.550492,16.399906],[80.550045,16.399201],[80.549816,16.39889],[80.549584,16.398604],[80.549358,16.398361],[80.54927,16.398278],[80.548955,16.398015],[80.548712,16.397838],[80.548194,16.397492],[80.547842,16.397262],[80.547569,16.39709],[80.54676,16.396551],[80.546387,16.396295],[80.545993,16.395974],[80.545234,16.395287],[80.544878,16.394961],[80.544032,16.394187],[80.542767,16.393014],[80.542558,16.392832],[80.5422,16.392569],[80.541741,16.392277],[80.540986,16.391816],[80.540825,16.391716],[80.540538,16.391538],[80.540355,16.391412],[80.540139,16.391264],[80.540045,16.391199],[80.539829,16.391049],[80.539792,16.391023],[80.539437,16.390774],[80.53931,16.390685],[80.539056,16.390507],[80.538913,16.390405],[80.538027,16.389745],[80.537391,16.389225],[80.537137,16.388997],[80.53699,16.388867],[80.536346,16.388257],[80.536002,16.387907],[80.535517,16.387403],[80.535416,16.387299],[80.535296,16.387175],[80.534147,16.385934],[80.533537,16.385222],[80.53343,16.385099],[80.533157,16.384794],[80.533029,16.38467],[80.531969,16.383644],[80.531369,16.383122],[80.530611,16.382552],[80.530338,16.382363],[80.529162,16.381627],[80.527481,16.380725],[80.526992,16.380422],[80.525893,16.379583],[80.525679,16.379423],[80.524094,16.37819],[80.523765,16.377963],[80.523406,16.377728],[80.523004,16.377527],[80.522847,16.377455],[80.522466,16.377281],[80.52218,16.37715],[80.521725,16.376942],[80.521196,16.376701],[80.520245,16.37623],[80.519724,16.376008],[80.519235,16.375826],[80.517951,16.375403],[80.516641,16.374999],[80.515836,16.374684],[80.515447,16.374525],[80.513585,16.373668],[80.512864,16.373327],[80.512374,16.373019],[80.512112,16.372815],[80.511759,16.37249],[80.511066,16.371793],[80.510692,16.371454],[80.509927,16.370803],[80.509433,16.370473],[80.50849,16.369861],[80.506864,16.368805],[80.506082,16.368305],[80.505467,16.367901],[80.505112,16.367644],[80.504889,16.367481],[80.504702,16.367322],[80.504381,16.367039],[80.503961,16.366665],[80.502641,16.365156],[80.501309,16.363635],[80.500982,16.363259],[80.500572,16.362717],[80.500229,16.362234],[80.499859,16.361715],[80.499565,16.361213],[80.499075,16.360341],[80.498759,16.359776],[80.498559,16.35949],[80.498256,16.359129],[80.497741,16.358583],[80.497611,16.358422],[80.497115,16.357694],[80.496638,16.356955],[80.496368,16.356549],[80.496062,16.356083],[80.495674,16.355519],[80.494927,16.354551],[80.494296,16.353666],[80.493748,16.35285],[80.493234,16.352049],[80.493016,16.351709],[80.492771,16.35122],[80.492669,16.350992],[80.492543,16.350652],[80.492421,16.350311],[80.492363,16.350128],[80.491833,16.348633],[80.491137,16.346842],[80.490727,16.345945],[80.49037,16.345179],[80.490317,16.344973],[80.490283,16.344744],[80.490259,16.344316],[80.490271,16.343695],[80.490271,16.343103],[80.490241,16.342775],[80.490196,16.342468],[80.489743,16.340899],[80.489666,16.340649],[80.489007,16.338224],[80.48856,16.336577],[80.488361,16.335882],[80.488191,16.335387],[80.487991,16.334904],[80.487557,16.334035],[80.487097,16.333164],[80.486602,16.332137],[80.486354,16.331647],[80.486089,16.331185],[80.485562,16.330424],[80.485307,16.33005],[80.485056,16.329648],[80.484927,16.329396],[80.484819,16.32915],[80.4847,16.328814],[80.484641,16.328602],[80.484567,16.328231],[80.484522,16.327862],[80.484493,16.32755],[80.484366,16.326086],[80.484337,16.325747],[80.484282,16.32511],[80.484253,16.324634],[80.484246,16.324406]]}];
+
+// ---------------------------------------------------------------------------
+// Corridor metadata (issue #1). The geometry above is unchanged.
+// Documented in docs/DATA.md. How to read the values below:
+//   null          not measured / not applicable (never zero or "none").
+//   "none"        documented as absent for this corridor (no feed configured).
+// `operator` is the bus operator whose feed is used (same as `agency`).
+// `distanceOrigin` is the endpoint where distance is 0; distance grows toward
+// the other endpoint. `bbox` is [west, south, east, north]: the line's bounding
+// box plus 0.003 degrees on every side, matching `corridor()` and `feedURLs()`
+// in src/traffic.mjs and all five live demo runs on 2026-12-19.
+// Direction names follow `a` / `b` in ROADS (confirmed by dir: 1 increasing
+// distance and dir: -1 decreasing distance across all 206 observed links).
+// ---------------------------------------------------------------------------
+const CORRIDOR_META = {
+  "mumbai-road": {
+    directions: ["Hydernagar to Patancheru", "Patancheru to Hydernagar"],
+    distanceOrigin: "Hydernagar",
+    operator: "TGSRTC",
+    lengthKm: 13.98,
+    bbox: [78.26413, 17.49088, 78.38793, 17.53141],
+    sources: {
+      positions: "https://maps.reclaim.city/tgsrtc/rt/vehicle_positions.json",
+      speeds: "https://api.reclaim.city/traffic/v1/hyderabad/speeds?bbox=78.26413,17.49088,78.38793,17.53141",
+      police: "https://api.reclaim.city/traffic/v1/hyderabad/alerts?state=active&bbox=78.26413,17.49088,78.38793,17.53141",
+    },
+    dashboardLink: "https://bavanvrmk.github.io/QueueWatch/#mumbai-road",
+    screening: "Both reported speeds and hourly stop-pair speeds responded in the 2026-12-19 late-night snapshot (15/15 fixes with speed; 90 links, 81 with >= 3 observations).",
+    coverage: {
+      verifiedAtIst: "2026-12-19 23:32:52 IST",
+      observedAt: 1797703372,
+      newestFixAtIst: "2026-12-19 23:32:34 IST",
+      positions: 15,
+      reportedSpeed: 15,
+      missingSpeed: 0,
+      medianKph: 42.0,
+      stopPairSpeeds: { links: 90, withAtLeast3: 81, slower: 5, withoutBaseline: 0, totalObs: 806, minDistM: 0, maxDistM: 13976 },
+      policeReports: 0,
+      sourceAgesSec: { gps: 6, speeds: 78, alerts: 2 },
+      errors: 0,
+    },
+  },
+  "medchal": {
+    directions: ["Kompally approach to Medchal", "Medchal to Kompally approach"],
+    distanceOrigin: "Kompally approach",
+    operator: "TGSRTC",
+    lengthKm: 13.74,
+    bbox: [78.47757, 17.51351, 78.49691, 17.63785],
+    sources: {
+      positions: "https://maps.reclaim.city/tgsrtc/rt/vehicle_positions.json",
+      speeds: "https://api.reclaim.city/traffic/v1/hyderabad/speeds?bbox=78.47757,17.51351,78.49691,17.63785",
+      police: "https://api.reclaim.city/traffic/v1/hyderabad/alerts?state=active&bbox=78.47757,17.51351,78.49691,17.63785",
+    },
+    dashboardLink: "https://bavanvrmk.github.io/QueueWatch/#medchal",
+    screening: "Both reported speeds and hourly stop-pair speeds responded in the 2026-12-19 late-night snapshot (4/4 fixes with speed; 51 links, 29 with >= 3 observations).",
+    coverage: {
+      verifiedAtIst: "2026-12-19 23:36:26 IST",
+      observedAt: 1797703586,
+      newestFixAtIst: "2026-12-19 23:35:55 IST",
+      positions: 4,
+      reportedSpeed: 4,
+      missingSpeed: 0,
+      medianKph: 30.95,
+      stopPairSpeeds: { links: 51, withAtLeast3: 29, slower: 1, withoutBaseline: 0, totalObs: 216, minDistM: 231, maxDistM: 13728 },
+      policeReports: 0,
+      sourceAgesSec: { gps: 8, speeds: 50, alerts: 1 },
+      errors: 0,
+    },
+  },
+  "delhi": {
+    directions: ["Mukarba Chowk to Alipur approach", "Alipur approach to Mukarba Chowk"],
+    distanceOrigin: "Mukarba Chowk",
+    operator: "DTC + Cluster",
+    lengthKm: 6.81,
+    bbox: [77.13784, 28.73622, 77.15704, 28.80141],
+    sources: {
+      positions: "https://maps.reclaim.city/delhi/rt/vehicle_positions.json",
+      speeds: "https://api.reclaim.city/traffic/v1/delhi/speeds?bbox=77.13784,28.73622,77.15704,28.80141",
+      police: "https://api.reclaim.city/traffic/v1/delhi/alerts?state=active&bbox=77.13784,28.73622,77.15704,28.80141",
+    },
+    dashboardLink: "https://bavanvrmk.github.io/QueueWatch/#delhi",
+    screening: "Positions returned without instantaneous speed in testing and on 2026-12-19 (3/3 fixes missingSpeed); hourly stop-pair speeds returned 16 links (8 with >= 3 observations; 1 missing baseline). Alerts feed was 1,792 s old (8 s under ALERT_TTL).",
+    coverage: {
+      verifiedAtIst: "2026-12-19 23:36:30 IST",
+      observedAt: 1797703590,
+      newestFixAtIst: "2026-12-19 23:35:52 IST",
+      positions: 3,
+      reportedSpeed: 0,
+      missingSpeed: 3,
+      medianKph: null,
+      stopPairSpeeds: { links: 16, withAtLeast3: 8, slower: 4, withoutBaseline: 1, totalObs: 66, minDistM: 0, maxDistM: 6239 },
+      policeReports: 0,
+      sourceAgesSec: { gps: 5, speeds: 43, alerts: 1792 },
+      errors: 0,
+    },
+  },
+  "gst": {
+    directions: ["Perungalathur to Urapakkam", "Urapakkam to Perungalathur"],
+    distanceOrigin: "Perungalathur",
+    operator: "MTC",
+    lengthKm: 8.16,
+    bbox: [80.05854, 12.84262, 80.10149, 12.91181],
+    sources: {
+      positions: "https://maps.reclaim.city/mapsv2/rt/vehicle_positions.json",
+      speeds: "https://api.reclaim.city/traffic/v1/chennai/speeds?bbox=80.05854,12.84262,80.10149,12.91181",
+      police: "https://api.reclaim.city/traffic/v1/chennai/alerts?state=active&bbox=80.05854,12.84262,80.10149,12.91181",
+    },
+    dashboardLink: "https://bavanvrmk.github.io/QueueWatch/#gst",
+    screening: "Positions returned without instantaneous speed in testing and on 2026-12-19 (13/13 fixes missingSpeed); hourly stop-pair speeds returned 42 links (24 with >= 3 observations; 5 missing baseline, several 'Unnamed stop' labels).",
+    coverage: {
+      verifiedAtIst: "2026-12-19 23:36:32 IST",
+      observedAt: 1797703592,
+      newestFixAtIst: "2026-12-19 23:36:06 IST",
+      positions: 13,
+      reportedSpeed: 0,
+      missingSpeed: 13,
+      medianKph: null,
+      stopPairSpeeds: { links: 42, withAtLeast3: 24, slower: 0, withoutBaseline: 5, totalObs: 193, minDistM: 0, maxDistM: 8161 },
+      policeReports: 0,
+      sourceAgesSec: { gps: 8, speeds: 45, alerts: 207 },
+      errors: 0,
+    },
+  },
+  "guntur": {
+    directions: ["Mangalagiri to Guntur approach", "Guntur approach to Mangalagiri"],
+    distanceOrigin: "Mangalagiri",
+    operator: "APSRTC",
+    lengthKm: 12.62,
+    bbox: [80.48125, 16.32141, 80.5588, 16.4114],
+    sources: {
+      positions: "https://maps.reclaim.city/apsrtc/rt/vehicle_positions.json",
+      speeds: "https://api.reclaim.city/traffic/v1/andhra-pradesh/speeds?bbox=80.48125,16.32141,80.5588,16.4114",
+      police: "none", // documented: Andhra Pradesh has no police feed in feedURLs()
+    },
+    dashboardLink: "https://bavanvrmk.github.io/QueueWatch/#guntur",
+    screening: "Intermittent APSRTC coverage along NH 16. In the 2026-12-19 late-night snapshot, 0 live fixes matched (feed itself was 7 s old) and only 7 stop-pair links covered 2,333-5,586 m (KAZA to RAIN TREE PARK-ANU), leaving 0-2,332 m unobserved.",
+    coverage: {
+      verifiedAtIst: "2026-12-19 23:36:36 IST",
+      observedAt: 1797703596,
+      newestFixAtIst: null,
+      positions: 0,
+      reportedSpeed: 0,
+      missingSpeed: 0,
+      medianKph: null,
+      stopPairSpeeds: { links: 7, withAtLeast3: 6, slower: 0, withoutBaseline: 0, totalObs: 62, minDistM: 2333, maxDistM: 5586 },
+      policeReports: "none",
+      sourceAgesSec: { gps: 7, speeds: 116, alerts: null },
+      errors: 0,
+    },
+  },
+};
+
+// GPS cell counts and bus journey medians are separate measurements.
+const FIX_TTL = 120,
+  WINDOW_TTL = 1200,
+  ALERT_TTL = 1800;
+// The outer 55 m search also catches parallel service roads. Only the
+// inner band contributes fixes. This heuristic cannot identify a carriageway.
+const GPS_MATCH_METRES = 20;
+const rad = Math.PI / 180;
+const number = (v) => Number.isFinite(v) && v >= 0;
+const point = (p) => Array.isArray(p) && p.length >= 2 && p.slice(0, 2).every(Number.isFinite);
+const dist = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]);
+function corridor(road) {
+  const { xy } = road,
+    [lon, lat] = xy[0],
+    dx = 111195 * Math.cos(lat * rad);
+  const metres = ([x, y]) => [(x - lon) * dx, (y - lat) * 111195];
+  const coords = xy.map(metres),
+    edges = [];
+  let length = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const [x, y] = coords[i - 1],
+      u = coords[i][0] - x,
+      v = coords[i][1] - y,
+      d = Math.hypot(u, v);
+    if (d < 0.01) continue;
+    edges.push({ x, y, u, v, d, m: length, bearing: (Math.atan2(u, v) / rad + 360) % 360 });
+    length += d;
+  }
+  const range = (axis) => xy.map((p) => p[axis]);
+  const bbox = [
+    Math.min(...range(0)) - 0.003,
+    Math.min(...range(1)) - 0.003,
+    Math.max(...range(0)) + 0.003,
+    Math.max(...range(1)) + 0.003,
+  ].map((v) => Number(v.toFixed(5)));
+  function project(pt, max = 55) {
+    if (!point(pt) || pt[0] < bbox[0] || pt[0] > bbox[2] || pt[1] < bbox[1] || pt[1] > bbox[3])
+      return null;
+    const [a, b] = metres(pt);
+    let hit = null;
+    for (const { x, y, u, v, d, m, bearing } of edges) {
+      const f = Math.max(0, Math.min(1, ((a - x) * u + (b - y) * v) / (d * d)));
+      const offset = Math.hypot(a - x - u * f, b - y - v * f);
+      if (offset <= max && (!hit || offset < hit.offset)) hit = { offset, m: m + f * d, bearing };
+    }
+    return hit;
+  }
+  return { ...road, length, bbox, project, metres };
+}
+function feedURLs(r) {
+  const traffic = 'https://api.reclaim.city/traffic/v1/' + r.city;
+  return {
+    gps: `https://maps.reclaim.city/${r.network}/rt/vehicle_positions.json`,
+    speeds: traffic + '/speeds?bbox=' + r.bbox.join(','),
+    ...(r.city === 'andhra-pradesh'
+      ? {}
+      : { alerts: traffic + '/alerts?state=active&bbox=' + r.bbox.join(',') }),
+  };
+}
+function timestamp(x) {
+  if (typeof x === 'string' && /^\d+$/.test(x)) x = Number(x);
+  return Number.isSafeInteger(x) && x > 0 ? x : null;
+}
+function fresh(t, now, limit) {
+  return !!t && t <= now && now - t <= limit;
+}
+function readGPS(r, body, now = Math.floor(Date.now() / 1000), keyFor) {
+  const time = timestamp(body?.header?.timestamp);
+  if (!time || !Array.isArray(body.entity)) throw Error('Invalid vehicle feed');
+  const seen = new Map(), observations = [], reasons = {};
+  const count = (reason) => (reasons[reason] = (reasons[reason] ?? 0) + 1);
+  if (!fresh(time, now, FIX_TTL)) {
+    count(time > now ? 'futureHeader' : 'staleHeader');
+    return { time, observations, reasons, invalidHeader: true };
+  }
+  // Resolve identity across the whole network before matching to a road.
+  for (const row of body.entity) {
+    const v = row?.vehicle, p = v?.position, at = timestamp(v?.timestamp);
+    const id = v?.vehicle?.id;
+    if (typeof id !== 'string' || !id.trim()) {
+      count('missingIdentity');
+      continue;
+    }
+    if (!at || !point([p?.longitude, p?.latitude]) ||
+        Math.abs(p.longitude) > 180 || Math.abs(p.latitude) > 90) {
+      count('invalid');
+      continue;
+    }
+    if (!fresh(at, now, FIX_TTL)) {
+      count(at > now ? 'future' : 'stale');
+      continue;
+    }
+    const old = seen.get(id);
+    if (old && old.at !== at) count('older');
+    if (!old || old.at < at) seen.set(id, { at, p });
+    else if (old.at === at) {
+      if (['longitude', 'latitude', 'speed', 'bearing'].some((k) => p[k] !== old.p[k])) {
+        old.conflict = true;
+        count('conflict');
+      } else count('duplicate');
+    }
+  }
+  const rejected = [];
+  for (const [id, { at, p, conflict }] of seen) {
+    if (conflict) {
+      if (keyFor) rejected.push({ key: keyFor(id), at });
+      continue;
+    }
+    const hit = r.project([p.longitude, p.latitude]);
+    if (!hit) {
+      if (keyFor) rejected.push({ key: keyFor(id), at });
+      count('offRoad');
+      continue;
+    }
+    if (hit.offset > GPS_MATCH_METRES) {
+      if (keyFor) rejected.push({ key: keyFor(id), at });
+      count('ambiguousOffset');
+      continue;
+    }
+    const kph = number(p.speed) && p.speed <= 55 ? p.speed * 3.6 : null;
+    // Compare in degrees so the inclusive 40° boundary is symmetric.
+    let dir = 0;
+    if (number(p.bearing) && p.bearing <= 360 && kph !== 0) {
+      const delta = Math.abs(p.bearing - hit.bearing);
+      const angle = Math.min(delta, 360 - delta);
+      if (angle <= 40) dir = 1;
+      else if (angle >= 140) dir = -1;
+      else {
+        if (keyFor) rejected.push({ key: keyFor(id), at });
+        count('crossing');
+        continue;
+      }
+    }
+    if (kph === null) count('missingSpeed');
+    observations.push({ at, m: Math.round(hit.m), kph, dir,
+      ...(keyFor ? { key: keyFor(id) } : {}) });
+  }
+  return { time, observations, reasons, ...(keyFor ? { rejected } : {}) };
+}
+function checkGeo(body, r) {
+  const time = timestamp(body?.freshness?.source_updated);
+  if (!time || body.freshness.ok !== true || body.city !== r.city || !Array.isArray(body.features))
+    throw Error('No verified source update');
+  return time;
+}
+function readSpeeds(r, body) {
+  const time = checkGeo(body, r);
+  if (body.when !== 'now' || body.now_window_min !== 60)
+    throw Error('Unsupported observation window');
+  const segments = [];
+  for (const f of body.features) {
+    const p = f?.properties,
+      line = f?.geometry?.coordinates;
+    if (
+      !p ||
+      f.geometry?.type !== 'LineString' ||
+      !Array.isArray(line) ||
+      line.length < 2 ||
+      !number(p.speed_kmph_now) ||
+      p.speed_kmph_now > 160 ||
+      !Number.isInteger(p.buses_last_hour) ||
+      p.buses_last_hour < 1
+    )
+      continue;
+    // Reject links crossing the highway or detouring away between stops.
+    const a = r.project(line[0], 85),
+      b = r.project(line.at(-1), 85);
+    if (!a || !b || Math.abs(a.m - b.m) < 100) continue;
+    let valid = true;
+    for (let i = 1; i < line.length && valid; i++) {
+      const u = line[i - 1],
+        v = line[i];
+      if (!point(v) || !r.project(v, 85)) {
+        valid = false;
+        break;
+      }
+      const n = Math.ceil(dist(r.metres(u), r.metres(v)) / 100);
+      for (let j = 1; j < n; j++)
+        if (!r.project([u[0] + ((v[0] - u[0]) * j) / n, u[1] + ((v[1] - u[1]) * j) / n], 85)) {
+          valid = false;
+          break;
+        }
+    }
+    if (!valid) continue;
+    const usual =
+      number(p.speed_kmph_typical) && p.speed_kmph_typical > 0 ? p.speed_kmph_typical : null;
+    segments.push({
+      from: p.from_stop || 'Unnamed stop',
+      to: p.to_stop || 'Unnamed stop',
+      start: Math.round(a.m),
+      end: Math.round(b.m),
+      dir: Math.sign(b.m - a.m),
+      kph: p.speed_kmph_now,
+      count: p.buses_last_hour,
+      usual,
+      slower: usual !== null && p.buses_last_hour >= 3 && p.speed_kmph_now <= 0.75 * usual,
+    });
+  }
+  return { time, segments: segments.sort((a, b) => b.count - a.count) };
+}
+function readAlerts(r, body) {
+  const time = checkGeo(body, r),
+    reports = [];
+  for (const f of body.features) {
+    const g = f?.geometry,
+      p = f?.properties;
+    const pt = g?.type === 'Point' ? g : g?.geometries?.find((x) => x.type === 'Point');
+    const loc = r.project(pt?.coordinates, 175);
+    if (!loc || p?.status !== 'active') continue;
+    reports.push({
+      m: Math.round(loc.m),
+      agency: p.agency,
+      type: p.type,
+      place: p.place,
+      start: timestamp(p.start),
+      end: timestamp(p.end),
+    });
+  }
+  return { time, reports };
+}
+const decoders = { gps: readGPS, speeds: readSpeeds, alerts: readAlerts };
+function currentData(feeds, now) {
+  const gps = !feeds.gps?.invalidHeader && fresh(feeds.gps?.time, now, FIX_TTL) ? feeds.gps : null;
+  const speeds = fresh(feeds.speeds?.time, now, WINDOW_TTL) ? feeds.speeds : null;
+  const alerts = fresh(feeds.alerts?.time, now, ALERT_TTL) ? feeds.alerts : null;
+  return {
+    gps,
+    speeds,
+    alerts,
+    fixes: gps?.observations.filter((x) => fresh(x.at, now, FIX_TTL)) ?? [],
+    segments: speeds?.segments ?? [],
+    reports:
+      alerts?.reports.filter((x) => (!x.end || x.end > now) && (!x.start || x.start <= now)) ?? [],
+  };
+}
+async function requestFeed(r, kind, signal, monitor) {
+  const response = await fetch(feedURLs(r)[kind], {
+    signal,
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  });
+  if (!response.ok) throw Error('HTTP ' + response.status);
+  const body = await response.json();
+  if (signal?.aborted) throw signal.reason;
+  if (monitor && kind === 'gps') return monitor.ingest(body, Math.floor(Date.now()/1000));
+  return decoders[kind](r, body);
+}
+
+const median = (a) => {
+  a.sort((x, y) => x - y);
+  const m = Math.floor(a.length / 2);
+  return a.length ? (a[m] + a[a.length - 1 - m]) / 2 : null;
+};
+function directionQuality(fixes) {
+  const forward = fixes.filter(f=>f.dir===1).length;
+  const reverse = fixes.filter(f=>f.dir===-1).length;
+  return { forward, reverse, unknown: fixes.length-forward-reverse };
+}
+function snapshot(r, feeds, t) {
+  const d = currentData(feeds, t);
+  return {
+    corridor: r.id,
+    observedAt: t,
+    sources: feedURLs(r),
+    sourceAt: d.gps?.time ?? null,
+    directionQuality: d.gps ? directionQuality(d.fixes) : null,
+    sampleCounts: {gps:d.gps ? d.fixes.length : null, speeds:d.speeds ? d.segments.length : null, alerts:d.alerts ? d.reports.length : null},
+    updates: Object.fromEntries(Object.keys(feedURLs(r)).map((k) => [k, d[k]?.time ?? null])),
+    newestFix: d.fixes.length ? Math.max(...d.fixes.map((f) => f.at)) : null,
+    fixCount: d.gps ? d.fixes.length : null,
+    speedCount: d.gps ? d.fixes.filter((f) => f.kph !== null).length : null,
+    medianKph: median(d.fixes.filter((f) => f.kph !== null).map((f) => f.kph)),
+    links: d.segments,
+    alerts: d.reports,
+    queueTail: null,
+  };
+}
+
+
+
+
+const pilotRoad = corridor(ROADS.find((r) => r.id === 'mumbai-road'));
+const epoch = () => Math.floor(Date.now() / 1000);
+
+// Restrict admission to 60 s so every included fix remains within 120 s
+// throughout the public snapshot's maximum 60 s lifetime.
+async function sample(signal = AbortSignal.timeout(10000)) {
+  const gps = await requestFeed(pilotRoad, 'gps', signal);
+  return summarize(gps, epoch());
+}
+function summarize(gps, now) {
+  if (!fresh(gps.time, now, 60)) throw Error('No current header');
+  const fixes = currentData({ gps }, now).fixes.filter((f) => fresh(f.at, now, 60));
+  const speeds = fixes.filter((f) => Number.isFinite(f.kph)).map((f) => f.kph);
+  return {
+    corridor: pilotRoad.id,
+    observedAt: now,
+    sourceAt: gps.time,
+    updates: { gps: gps.time, speeds: null, alerts: null },
+    sampleCounts: { gps: fixes.length, speeds: null, alerts: null },
+    expiresAt: now + 60,
+    newestFix: fixes.length ? Math.max(...fixes.map((f) => f.at)) : null,
+    directionQuality: directionQuality(fixes),
+    fixCount: fixes.length,
+    speedCount: speeds.length,
+    medianKph: median(speeds),
+  };
+}
+
+// Rebuild a whitelist on read. Database TTL removal is asynchronous.
+function publish(row, now = epoch()) {
+  if (!row || row.corridor !== pilotRoad.id) return null;
+  const { observedAt, sourceAt, expiresAt, newestFix, fixCount, speedCount, medianKph } = row;
+  if (
+    !Number.isSafeInteger(observedAt) ||
+    !Number.isSafeInteger(sourceAt) ||
+    !fresh(observedAt, now, 59) ||
+    expiresAt !== observedAt + 60 ||
+    !fresh(sourceAt, observedAt, 60)
+  )
+    return null;
+  if (
+    !Number.isSafeInteger(fixCount) ||
+    !Number.isSafeInteger(speedCount) ||
+    speedCount < 0 ||
+    fixCount < speedCount
+  )
+    return null;
+  if (
+    fixCount
+      ? !Number.isSafeInteger(newestFix) || !fresh(newestFix, observedAt, 60)
+      : newestFix !== null
+  )
+    return null;
+  if (
+    speedCount
+      ? !Number.isFinite(medianKph) || medianKph < 0 || medianKph > 198
+      : medianKph !== null
+  )
+    return null;
+  return {
+    corridor: pilotRoad.id,
+    observedAt,
+    sourceAt,
+    expiresAt,
+    newestFix,
+    updates: {
+      gps: sourceAt,
+      speeds:
+        fresh(row.updates?.speeds, now, 1200) &&
+        Number.isSafeInteger(row.updates.speeds) &&
+        row.updates.speeds <= observedAt
+          ? row.updates.speeds
+          : null,
+      alerts: null,
+    },
+    sampleCounts: {
+      gps: fixCount,
+      speeds:
+        Number.isSafeInteger(row.sampleCounts?.speeds) &&
+        row.sampleCounts.speeds >= 0 &&
+        Number.isSafeInteger(row.updates?.speeds) &&
+        row.updates.speeds <= observedAt &&
+        fresh(row.updates.speeds, now, 1200)
+          ? row.sampleCounts.speeds
+          : null,
+      alerts: null,
+    },
+    directionQuality: safeQuality(row.directionQuality, fixCount),
+    fixCount,
+    speedCount,
+    medianKph,
+    state: !fixCount ? 'no-fixes' : !speedCount ? 'position-only' : 'observed',
+    queueTail: null,
+    visibility: null,
+    ...safeEvidence(row.evidence, now, observedAt),
+  };
+}
+
+// Match the conservative precedence of screenEvidence across the two directions.
+function combinedScreen(directions) {
+  const priority = ['near-control', 'unmapped', 'possible-queue', 'shared-drop', 'insufficient'];
+  return priority.find((s) => directions.some((d) => d.screen === s));
+}
+
+function safeEvidence(e, now, at) {
+  if (!e || !Number.isSafeInteger(e.until) || e.until <= now || e.until > at + 60) return {};
+  const { rapid, coarse, active, screen, until } = e;
+  if (![rapid, coarse, active].every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 10000))
+    return {};
+  if (
+    !['insufficient', 'near-control', 'unmapped', 'shared-drop', 'possible-queue'].includes(screen)
+  )
+    return {};
+  const intervals = {};
+  for (const k of ['short', 'rapid', 'coarse', 'long']) {
+    if (Number.isSafeInteger(e.intervals?.[k]) && e.intervals[k] >= 0)
+      intervals[k] = e.intervals[k];
+  }
+  const evidence = { rapid, coarse, active, screen, until, intervals };
+  if (e.directions !== undefined) {
+    if (!Array.isArray(e.directions) || e.directions.length !== 2) return {};
+    const directions = [1, -1].map((dir, i) => safeDirection(e.directions[i], dir, at, until));
+    if (directions.some((d) => !d)) return {};
+    if (directions.reduce((n, d) => n + d.rapid + d.coarse, 0) !== active) return {};
+    if (combinedScreen(directions) !== screen) return {};
+    evidence.directions = directions;
+  }
+  return { evidence };
+}
+
+function safeDirection(d, dir, at, until) {
+  const countOK = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 10000;
+  if (!d || d.dir !== dir || !countOK(d.rapid) || !countOK(d.coarse)) return null;
+  const result = { dir, rapid: d.rapid, coarse: d.coarse, screen: d.screen, group: null };
+  if (d.screen === 'insufficient') return d.group === null ? result : null;
+  if (!d.group) return null;
+  const { count, start, end, latest, duration, rapid, coarse, stop, signal, persistent, upstream } =
+    d.group;
+  if (
+    d.group.dir !== dir ||
+    ![count, rapid, coarse, duration, persistent].every(countOK) ||
+    count < 2 ||
+    rapid + coarse !== count ||
+    rapid > d.rapid ||
+    coarse > d.coarse ||
+    persistent > count ||
+    duration > 300 ||
+    !Number.isSafeInteger(latest) ||
+    !fresh(latest, at, 75) ||
+    until > latest + 75 ||
+    !Number.isFinite(start) ||
+    !Number.isFinite(end) ||
+    start < 0 ||
+    start > end ||
+    end > pilotRoad.length ||
+    end - start > 450 ||
+    ![stop, signal, upstream].every((flag) => typeof flag === 'boolean')
+  )
+    return null;
+  if (!['near-control', 'unmapped', 'shared-drop', 'possible-queue'].includes(d.screen))
+    return null;
+  if ((stop || signal) !== (d.screen === 'near-control')) return null;
+  if (d.screen === 'possible-queue' && (count < 3 || persistent < 2 || duration < 90 || !upstream))
+    return null;
+  result.group = {
+    dir,
+    count,
+    start,
+    end,
+    latest,
+    duration,
+    rapid,
+    coarse,
+    stop,
+    signal,
+    persistent,
+    upstream,
+  };
+  return result;
+}
+
+// Older snapshots only carry combined poll totals. Never split them by direction
+// or confuse new drops with the active bus count.
+function operatorView(row, direction = 0) {
+  const e = row?.evidence;
+  const empty = { direction, active: null, rapid: null, coarse: null, group: null };
+  if (!row || !row.fixCount) return { ...empty, state: 'unavailable' };
+  if (!row.speedCount) return { ...empty, state: 'position-only' };
+  if (!e) return { ...empty, state: 'no-history' };
+  if (!e.directions) {
+    if (direction) return { ...empty, state: 'no-history' };
+    return { ...empty, active: e.active, state: 'legacy', screen: e.screen };
+  }
+  const selected = e.directions.filter((d) => !direction || direction === d.dir);
+  const rapid = selected.reduce((n, d) => n + d.rapid, 0);
+  const coarse = selected.reduce((n, d) => n + d.coarse, 0);
+  const screen = direction ? selected[0].screen : e.screen;
+  const group =
+    selected
+      .filter((d) => d.screen === screen && d.group)
+      .map((d) => d.group)
+      .sort((a, b) => b.count - a.count)[0] ?? null;
+  const state = group ? screen : rapid + coarse ? 'isolated' : 'insufficient';
+  return { direction, active: rapid + coarse, rapid, coarse, state, group };
+}
+
+function safeQuality(value, total) {
+  if (!value) return null;
+  const { forward, reverse, unknown } = value;
+  if (
+    ![forward, reverse, unknown].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    forward + reverse + unknown !== total
+  )
+    return null;
+  return { forward, reverse, unknown };
+}
+
+
+
+const defaults = Object.freeze({
+  loss: 20, from: 25, slow: 15, minSeconds: 4, rapidSeconds: 30, maxSeconds: 75,
+  maxMetresPerSecond: 55, jitter: 30,
+});
+
+function createDetector(options = {}, resume = {}) {
+  const cfg = { ...defaults, ...options };
+  const tracks = resume.tracks ?? new Map();
+  let corridor = resume.corridor, epoch = resume.epoch;
+  return function update(id, frame, now, rotateAt = Infinity) {
+    const exclusions = {}, intervals = { short: 0, rapid: 0, coarse: 0, long: 0 };
+    const events = { rapid: 0, coarse: 0 };
+    const contributors = new Set();
+    const exclude = (name) => (exclusions[name] = (exclusions[name] ?? 0) + 1);
+    const available = (!frame?.source || frame.source === 'bus') && !frame?.invalidHeader && fresh(frame?.time, now, FIX_TTL) && now < rotateAt;
+    if (id !== corridor || epoch !== rotateAt || !available) {
+      tracks.clear();
+      corridor = id;
+      epoch = rotateAt;
+    }
+    // Expire before pairing. A delayed fix can otherwise bridge a stale track.
+    for (const [key, track] of tracks) {
+      if (!fresh(track.at, now, FIX_TTL) || now - track.since >= 300) tracks.delete(key);
+    }
+    if (!available) exclude('outage');
+    else {
+      // A newer conflicting, off-road or crossing fix breaks continuity even
+      // when there is no usable replacement in this poll.
+      for (const { key, at } of frame.rejected ?? []) {
+        const old = tracks.get(key);
+        if (old && old.at <= at && fresh(at, now, FIX_TTL)) {
+          // Retain only the timestamp so an older frame cannot restart this track.
+          tracks.set(key, { at, since: old.since, invalid: true, rejected: true });
+          exclude('lostMatch');
+        }
+      }
+    }
+    for (const fix of available ? frame.observations : []) {
+      const { key, at, kph, m } = fix;
+      if ((fix.source && fix.source !== 'bus') || !key || !Number.isFinite(m) || !fresh(at, now, FIX_TTL)) {
+        exclude('invalid');
+        continue;
+      }
+      const old = tracks.get(key);
+      if (old?.rejected && at <= old.at) {
+        exclude('reversed');
+        continue;
+      }
+      if (old && at <= old.at) {
+        if (at === old.at && (kph !== old.kph || m !== old.m || fix.dir !== old.dir)) {
+          old.drop = null;
+          old.invalid = true;
+          exclude('conflict');
+        } else exclude(at === old.at ? 'duplicate' : 'reversed');
+        continue;
+      }
+      const next = { ...fix, since: old?.since ?? now };
+      tracks.set(key, next);
+      const dt = old ? at - old.at : 0;
+      const band = dt < cfg.minSeconds ? 'short' : dt <= cfg.rapidSeconds ? 'rapid'
+        : dt <= cfg.maxSeconds ? 'coarse' : 'long';
+      if (old && !old.rejected) intervals[band]++;
+      next.heading = kph === 0
+        ? (old && !old.invalid && dt <= cfg.maxSeconds ? old.heading : 0)
+        : fix.dir;
+      if (!Number.isFinite(kph) || ![1, -1].includes(next.heading)) {
+        next.invalid = true;
+        exclude(kph == null ? 'missingSpeed' : 'direction');
+        continue;
+      }
+      if (!old || old.invalid) continue;
+      // Sustained slow evidence must also be plausible at the slow-speed
+      // threshold. The absolute vehicle ceiling alone permits kilometre jumps.
+      const limit = old.kph <= cfg.slow && kph <= cfg.slow
+        ? Math.min(cfg.maxMetresPerSecond, cfg.slow / 3.6)
+        : cfg.maxMetresPerSecond;
+      if (band === 'long' || next.heading !== old.heading ||
+          (m - old.m) * next.heading < -cfg.jitter ||
+          Math.abs(m - old.m) > limit * dt + cfg.jitter) {
+        exclude(band === 'long' ? 'gap' : next.heading !== old.heading ? 'reversal' : 'displacement');
+        continue;
+      }
+      if (old.drop && kph <= cfg.slow) {
+        // Do not grant a fresh jitter allowance for every step of a slow run.
+        const travel = (m - old.drop.m) * next.heading;
+        if (travel < -cfg.jitter || travel > limit * (at - old.drop.end) + cfg.jitter) {
+          exclude('displacement');
+          continue;
+        }
+        next.drop = old.drop;
+      } else if (old.drop) {
+        exclude('recovery');
+      }
+      if (band === 'short') {
+        exclude('short');
+        continue;
+      }
+      resume.onPair?.(next.heading, at);
+      if (old.kph >= cfg.from && kph <= cfg.slow && old.kph - kph >= cfg.loss) {
+        next.drop = { start: old.at, end: at, m, origin: old.m };
+        events[band]++;
+        contributors.add(key);
+      }
+    }
+    let activeBuses = 0;
+    for (const track of tracks.values()) {
+      if (!track.drop) continue;
+      const expiry = Math.min(track.at + cfg.maxSeconds, track.drop.start + 300,
+        track.since + 300, rotateAt);
+      if (now > expiry) {
+        track.drop = null;
+        continue;
+      }
+      activeBuses++;
+    }
+    return {
+      corridor: id, observedAt: now, intervals, exclusions, events,
+      distinctBuses: contributors.size, activeBuses,
+      queueTail: null,
+    };
+  };
+}
+
+// OpenStreetMap contributors, ODbL. Metres from corridor origin. Pilot extract, see docs/AWS.md.
+const CONTROLS = {
+  'mumbai-road': {
+    asOf: '2026-12-19T14:52:21Z',
+    stops: [
+      1346, 1578, 2382, 2440, 2925, 2953, 3855, 4305, 4841, 5691, 5713, 6721, 6726, 7355, 7452,
+      9809,
+    ],
+    signals: [2529, 2548, 2568, 7321, 7356, 7370],
+  },
+  medchal: {
+    asOf: '2026-12-19T14:52:21Z',
+    stops: [2880, 3394, 8749, 13677],
+    signals: [],
+  },
+  delhi: {
+    asOf: '2026-12-19T14:52:21Z',
+    stops: [0, 10, 1252, 1544, 2120, 2183, 2967, 3877, 4028, 4079, 4890, 5668],
+    signals: [194],
+  },
+  gst: {
+    asOf: '2026-12-19T14:52:21Z',
+    stops: [9, 338, 3774, 5209, 5372, 5806],
+    signals: [501, 542, 3870, 3873, 3878, 3881],
+  },
+  guntur: {
+    asOf: '2026-12-19T14:52:21Z',
+    stops: [2734, 4606, 7968, 7976, 11355, 12220],
+    signals: [],
+  },
+};
+
+
+
+// Only a reviewed subspan may support escalation. No stretch has passed
+// field review yet. Keep this gate local to the build, never in a feed.
+const reviewedSpans = {};
+function orderedDrops(x, y) {
+  return (
+    x.heading === y.heading &&
+    Math.abs(x.heading) === 1 &&
+    y.drop.start > x.drop.end &&
+    y.drop.end - x.drop.end >= 20 &&
+    (x.drop.origin - y.drop.m) * x.heading >= 100 + 2 * 30
+  );
+}
+function classifyGroup({ stop, signal, reviewed, count, persistent, upstream }) {
+  if (stop || signal) return 'near-control';
+  if (!reviewed) return 'unmapped';
+  return count >= 3 && persistent >= 2 && upstream ? 'possible-queue' : 'shared-drop';
+}
+
+function screenEvidence(active, extraStops, id, expires = Infinity) {
+  const groups = [];
+  let remaining = [...new Set(active)];
+  while (remaining.length >= 2) {
+    const best = strongest(remaining, extraStops, id);
+    if (!best) break;
+    const members = new Set(best.members);
+    const expiry = Math.min(
+      expires,
+      ...best.members.map((t) =>
+        Math.min(t.at + 75, t.drop.start + 300, (t.since ?? Infinity) + 300),
+      ),
+    );
+    groups.push({ ...best.group, reason: best.state, expiry });
+    remaining = remaining.filter((t) => !members.has(t));
+  }
+  return { state: groups[0]?.reason ?? 'insufficient', group: groups[0] ?? null, groups };
+}
+
+function strongest(active, extraStops, id) {
+  const { signals, stops } = CONTROLS[id] ?? { signals: [], stops: [] };
+  const all = stops.concat(extraStops ?? []);
+  let best = null;
+  for (const a of active)
+    for (const b of active) {
+      if (Math.abs(a.heading) !== 1 || a.heading !== b.heading) continue;
+      const group = active.filter(
+        (t) =>
+          t.heading === a.heading &&
+          t.drop.end >= a.drop.end &&
+          t.drop.end <= a.drop.end + 120 &&
+          t.drop.m >= b.drop.m &&
+          t.drop.m <= b.drop.m + 450,
+      );
+      if (group.length < 2) continue;
+      const near = (list, behind, ahead) =>
+        group.some(({ drop: d, heading: h }) =>
+          list.some((m) => (m - d.origin) * h >= -behind - 30 && (m - d.m) * h <= ahead + 30),
+        );
+      const stop = near(all, 80, 100),
+        signal = near(signals, 90, 350);
+      const persistent = group.filter((t) => t.at - t.drop.end >= 90).length;
+      const upstream = group.some((x) => group.some((y) => orderedDrops(x, y)));
+      const reviewed = reviewedSpans[id]?.some(([lo, hi]) =>
+        group.every(
+          ({ drop: d }) => Math.min(d.origin, d.m) - 30 >= lo && Math.max(d.origin, d.m) + 30 <= hi,
+        ),
+      );
+      const state = classifyGroup({
+        stop,
+        signal,
+        reviewed: reviewed && extraStops?.length && signals.length,
+        count: group.length,
+        persistent,
+        upstream,
+      });
+      // Preserve conservative pilot precedence and report the span that led to it.
+      const priority = ['shared-drop', 'possible-queue', 'unmapped', 'near-control'].indexOf(state);
+      if (
+        best &&
+        (priority < best.priority ||
+          (priority === best.priority && best.group.count >= group.length))
+      )
+        continue;
+      const startAt = Math.min(...group.map((x) => x.drop.end)),
+        latest = Math.max(...group.map((x) => x.at));
+      const rapid = group.filter((x) => x.drop.end - x.drop.start <= 30).length;
+      best = {
+        members: group,
+        priority,
+        state,
+        group: {
+          count: group.length,
+          dir: a.heading,
+          start: Math.min(...group.map((x) => x.drop.m)),
+          end: Math.max(...group.map((x) => x.drop.m)),
+          latest,
+          duration: latest - startAt,
+          rapid,
+          coarse: group.length - rapid,
+          stop,
+          signal,
+          persistent,
+          upstream,
+        },
+      };
+    }
+  return best;
+}
+
+
+
+
+
+function sessionMonitor(road) {
+  const tracks = new Map(),
+    ids = new Map();
+  const paired = new Map();
+  let until = 0,
+    updates = 0,
+    detector = createDetector(
+      {},
+      { tracks, onPair: (dir, t) => paired.set(dir, Math.max(t, paired.get(dir) ?? 0)) },
+    );
+  function clear() {
+    tracks.clear();
+    ids.clear();
+    until = 0;
+    updates = 0;
+    paired.clear();
+  }
+  function ingest(body, now) {
+    if (now >= until) {
+      clear();
+      until = now + 300;
+    }
+    const frame = readGPS(road, body, now, (id) => id);
+    if (frame.invalidHeader) {
+      clear();
+      return frame;
+    }
+    // Keep aliases for matched vehicles only, scoped to this tab and time window.
+    for (const f of frame.observations) {
+      if (!ids.has(f.key)) ids.set(f.key, ids.size + 1);
+      f.key = ids.get(f.key);
+    }
+    frame.rejected = frame.rejected
+      .filter((x) => ids.has(x.key))
+      .map((x) => ({ key: ids.get(x.key), at: x.at }));
+    detector(road.id, frame, now, until);
+    updates++;
+
+    delete frame.rejected;
+    for (const f of frame.observations) delete f.key;
+    return frame;
+  }
+  function measure(data, now, dir = 0) {
+    if (now >= until || !data.gps) clear();
+    const compared = [...paired].some(
+      ([heading, at]) => (!dir || dir === heading) && fresh(at, now, 75),
+    );
+    const hasSpeed = data.fixes.some((f) => f.kph !== null);
+    const active = (hasSpeed ? [...tracks.values()] : []).filter(
+      (t) =>
+        t.drop &&
+        (!dir || t.heading === dir) &&
+        fresh(t.at, now, 75) &&
+        fresh(t.drop.start, now, 300),
+    );
+    const rapid = active.filter((t) => t.drop.end - t.drop.start <= 30).length;
+    const view = screenEvidence(
+      active,
+      data.segments.flatMap((s) => [s.start, s.end]),
+      road.id,
+      until,
+    );
+    const state = !data.fixes.length
+      ? 'unavailable'
+      : !hasSpeed
+        ? 'position-only'
+        : view.group
+          ? view.state
+          : active.length
+            ? 'isolated'
+            : !compared
+              ? 'waiting'
+              : 'monitoring';
+    return {
+      source: 'direct-session',
+      direction: dir,
+      state,
+      updates,
+      active: active.length,
+      rapid,
+      coarse: active.length - rapid,
+      group: view.group,
+      groups: view.groups,
+    };
+  }
+  return { clear, ingest, measure };
+}
+
+
+
+let monitor;
+
+
+const $ = (id) => document.getElementById(id);
+let cloud = false,
+  remote = null;
+const directCadence = $('cadence').textContent;
+const text = (id, t) => ($(id).textContent = t);
+const now = () => Math.floor(Date.now() / 1000);
+const ist = (t) =>
+  new Date(t * 1000).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' }) + ' IST';
+const age = (t) => (t < 60 ? t + ' s' : Math.floor(t / 60) + ' min');
+const el = (tag, content) => {
+  const node = document.createElement(tag);
+  node.textContent = content;
+  return node;
+};
+const esc = (v) =>
+  String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+const labels = { gps: 'GPS positions', speeds: 'Bus journey speeds', alerts: 'Police reports' };
+let r,
+  feeds,
+  errors,
+  controller,
+  loading = false,
+  expanded = false,
+  selected = null,
+  renderKey = '',
+  lastFull = 0,
+  lastRequest = 0;
+function draw(data, group) {
+  const w = 790,
+    x = (m) => 35 + (m / r.length) * 720;
+  const link = selected;
+  let s = '';
+  for (let i = 0; i < r.length; i += 1000) {
+    s += `<path d="M${x(i)} 42V210" stroke="#395360" stroke-dasharray="3 5"/>`;
+    if (i % 2000 === 0)
+      s += `<text x="${x(i)}" y="238" text-anchor="middle" fill="#b5cdd6" font-size="19">${i / 1000}</text>`;
+  }
+  for (const [dir, y] of [
+    [1, 79],
+    [0, 125],
+    [-1, 171],
+  ]) {
+    s += `<path d="M35 ${y} H755" stroke="${dir ? '#355062' : '#263e4c'}" stroke-width="${dir ? 34 : 22}" stroke-linecap="round"/>
+    <text x="14" y="${y + 6}" text-anchor="middle" font-size="19" fill="white">${dir === 1 ? '→' : dir === -1 ? '←' : '?'}</text>`;
+    if (link?.dir === dir)
+      s += `<path d="M${x(link.start)} ${y}H${x(link.end)}" stroke="#ff884e" stroke-width="29" stroke-linecap="round" opacity=".86"/>`;
+  }
+  if (group) {
+    const y = group.dir === 1 ? 54 : 146;
+    s += `<path d="M${x(group.start)} ${y + 6}v-6H${x(group.end)}v6" stroke="#fbe591" stroke-width="5" fill="none"/>`;
+  }
+  for (const f of data.fixes) {
+    const y = f.dir === 1 ? 79 : f.dir === -1 ? 171 : 125;
+    s += `<circle cx="${x(f.m)}" cy="${y}" r="7" stroke="#0d1d29" stroke-width="2" fill="#7deacb"><title>${(f.m / 1000).toFixed(2)} km · ${f.kph === null ? 'Speed unavailable' : f.kph.toFixed(1) + ' km/h'} · ${ist(f.at)}</title></circle>`;
+  }
+  for (const report of data.reports)
+    s += `<path stroke="#fbe591" stroke-width="4" stroke-dasharray="6 3" d="M${x(report.m)} 41v163"/>`;
+  $('diagram').innerHTML =
+    `<svg role="img" aria-label="Highway distance strip, ${cloud ? 'aggregate only' : data.fixes.length + ' recent bus positions'}" viewBox="0 0 ${w} 255"><g font-family="Segoe UI,Arial,sans-serif"><text x="29" y="29" fill="white" font-size="22">${esc(r.a)}</text><text x="760" y="29" fill="white" font-size="22" text-anchor="end">${esc(r.b)}</text>${s}<text x="779" y="238" font-size="17" fill="#b5cdd6">km</text></g></svg>`;
+}
+function showLinks(segments) {
+  const dir = Number($('direction').value);
+  const links = segments.filter((v) => !dir || v.dir === dir);
+  links.sort((a, b) => Number(b.slower) - Number(a.slower));
+  const supported = links.filter((x) => x.usual !== null && x.count >= 3);
+  const slower = supported.filter((x) => x.slower);
+  text(
+    'slow',
+    supported.length
+      ? slower.length +
+          ' of ' +
+          supported.length +
+          ' links with a baseline and at least 3 buses ran 25% or more below typical speed.'
+      : 'Too few comparable observations to assess slowdowns.',
+  );
+  selected =
+    (expanded ? links : links.slice(0, 6)).find(
+      (x) => x.from === selected?.from && x.to === selected.to && x.dir === selected.dir,
+    ) ??
+    slower[0] ??
+    links[0] ??
+    null;
+  const box = $('table');
+  box.replaceChildren();
+  $('more').hidden = links.length <= 6;
+  text('more', expanded ? 'Show fewer' : 'Show all ' + links.length + ' links');
+  if (!links.length) {
+    box.append(el('p', 'No qualifying links in this direction.'));
+    return;
+  }
+  const head = el('div', '');
+  head.className = 'row head';
+  for (const h of ['Stop pair', 'km/h', 'Typical', 'Change', 'Buses']) head.append(el('span', h));
+  box.append(head);
+  for (const link of links.slice(0, expanded ? links.length : 6)) {
+    const btn = el('button', '');
+    btn.className = 'row';
+    btn.setAttribute('aria-pressed', String(selected === link));
+    const change = link.usual === null ? null : Math.round((link.kph / link.usual - 1) * 100);
+    for (const v of [
+      link.from + ' → ' + link.to,
+      link.kph.toFixed(1),
+      link.usual?.toFixed(1) ?? '—',
+      change === null ? '—' : (change > 0 ? '+' : '') + change + '%',
+      link.count,
+    ])
+      btn.append(el('span', v));
+    if (link.slower) btn.children[3].className = 'slower';
+    btn.onclick = () => {
+      selected = link;
+      renderKey = '';
+      render();
+    };
+    box.append(btn);
+  }
+}
+function explain(e) {
+  const g = e.group;
+  const [title, reason] = {
+    'no-history': [
+      'Drop evidence unavailable',
+      'The snapshot has no current detector history. The speed summary alone cannot establish a slowdown.',
+    ],
+    insufficient: [
+      'Insufficient evidence',
+      'No active group was reported. Sampling gaps can hide slowdowns.',
+    ],
+    legacy: [
+      'Combined evidence only',
+      ({
+        insufficient: 'Insufficient group evidence.',
+        'near-control': 'Routine stop or signal delay possible.',
+        unmapped: 'Control coverage unknown.',
+        'shared-drop': 'A shared slowdown was reported.',
+        'possible-queue': 'Unconfirmed pattern reported.',
+      }[e.screen] ?? '') + ' This snapshot has no direction or span breakdown.',
+    ],
+    unavailable: [
+      'No recent observations',
+      'Live evidence is missing. Road conditions remain unknown.',
+    ],
+    'position-only': [
+      'Positions only',
+      'The buses did not report speed. Hourly journey speeds cannot establish braking.',
+    ],
+    waiting: [
+      'Waiting for repeat readings',
+      'Keep this tab open. We need two usable speed reports from the same bus.',
+    ],
+    monitoring: [
+      'Monitoring changes',
+      'No active drops in this selection. Missing reports can hide slowdowns.',
+    ],
+    isolated: [
+      'No matching group',
+      'The observed drops do not form a same-direction group within 450 m and two minutes.',
+    ],
+    'near-control': [
+      'Routine delay possible',
+      'The group is near ' +
+        (g?.stop && g?.signal
+          ? 'a bus stop and a signal'
+          : g?.stop
+            ? 'a bus stop'
+            : 'a traffic signal') +
+        '. Queue classification withheld.',
+    ],
+    unmapped: [
+      'Control coverage incomplete',
+      'We cannot rule out a stop or signal delay. Queue classification withheld.',
+    ],
+    'shared-drop': [
+      'Shared slowdown',
+      'Still needed for this group · ' +
+        [
+          g?.count < 3 ? 'a third bus' : '',
+          g?.persistent < 2 ? 'two buses slow for 90 seconds' : '',
+          !g?.upstream ? 'a later drop upstream' : '',
+        ]
+          .filter(Boolean)
+          .join(', '),
+    ],
+    'possible-queue': [
+      'Possible queue · unconfirmed',
+      'Several buses slowed and the pattern moved upstream. The cause and boundary remain unknown.',
+    ],
+  }[e.state];
+  text('decision', title);
+  $('decision').dataset.state = e.state;
+  text('reason', reason);
+  for (const field of ['active', 'rapid', 'coarse'])
+    text(
+      field,
+      ['unavailable', 'position-only', 'waiting'].includes(e.state) ? '—' : (e[field] ?? '—'),
+    );
+  text(
+    'group',
+    g
+      ? g.count +
+          ' buses toward ' +
+          (g.dir === 1 ? r.b : r.a) +
+          ' · ' +
+          (g.start / 1000).toFixed(2) +
+          '–' +
+          (g.end / 1000).toFixed(2) +
+          ' km · ' +
+          g.duration +
+          ' s observed · latest ' +
+          ist(g.latest) +
+          ' · ' +
+          g.rapid +
+          ' rapid and ' +
+          g.coarse +
+          ' coarse'
+      : '',
+  );
+}
+function renderCloud(t) {
+  const supported = r.id === pilotRoad.id;
+  const row = supported ? publish(remote, t) : null;
+  if (remote && !row) errors.aws = 'Snapshot expired';
+  remote = row;
+  const e = row?.evidence;
+  const reason = !supported
+    ? 'AWS covers NH 65 only. Select NH 65 or choose Direct.'
+    : !navigator.onLine
+      ? 'Offline · live evidence unavailable'
+      : errors.aws || (loading ? 'Requesting snapshot…' : 'Snapshot unavailable');
+  text('issues', row ? '' : reason);
+  text('status', row ? 'AWS · ' + age(t - row.observedAt) + ' ago' : 'AWS · unavailable');
+  $('status').dataset.ok = row?.fixCount ? 'yes' : 'no';
+  text(
+    'updated',
+    row?.newestFix
+      ? 'Newest fix ' + ist(row.newestFix) + ' · ' + age(t - row.newestFix) + ' ago'
+      : 'No current fix',
+  );
+  text('fresh', row?.fixCount ?? '—');
+  text('sample', row?.speedCount ?? '—');
+  text('value', row?.medianKph?.toFixed(1) ?? '—');
+  text(
+    'readout',
+    row?.speedCount ? 'Median reported bus speed, including stops' : 'No current speed samples',
+  );
+  text(
+    'sources',
+    row
+      ? 'AWS Mumbai · TGSRTC updated ' +
+          ist(row.sourceAt) +
+          ' · Collected ' +
+          ist(row.observedAt) +
+          ' · Expires ' +
+          ist(row.expiresAt)
+      : reason,
+  );
+  text(
+    'poll',
+    e
+      ? 'Both directions · This poll added ' +
+          e.rapid +
+          ' rapid and ' +
+          e.coarse +
+          ' coarse drops · Detector evidence expires ' +
+          ist(e.until)
+      : '',
+  );
+  $('direction').disabled = !e?.directions;
+  if ($('direction').disabled) $('direction').value = '0';
+  const view = operatorView(row, Number($('direction').value));
+  explain(view);
+  draw({ fixes: [], reports: [] }, view.group);
+  text(
+    'scope',
+    'Aggregate only · Individual positions, hourly links and police reports are unavailable in this source.',
+  );
+  $('download').disabled = !row;
+  $('refresh').disabled = !supported || !navigator.onLine || loading || t - lastRequest < 15;
+  text('refresh', loading ? 'Updating…' : '↻ Refresh');
+}
+
+async function refreshCloud(signal) {
+  try {
+    const response = await fetch(endpoint, {
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    });
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    const row = publish(await response.json(), now());
+    if (signal.aborted) return;
+    if (!row || (remote && row.observedAt < remote.observedAt)) {
+      throw Error('Expired, out-of-order or invalid snapshot');
+    }
+    remote = row;
+    delete errors.aws;
+  } catch (error) {
+    if (signal.aborted) return;
+    remote = null;
+    errors.aws =
+      error.name === 'TimeoutError'
+        ? 'Snapshot timed out'
+        : error.name === 'Error'
+          ? error.message
+          : 'Snapshot unavailable';
+  } finally {
+    if (!signal.aborted) {
+      loading = false;
+      render();
+    }
+  }
+}
+
+function render() {
+  if (cloud) return renderCloud(now());
+  const t = now(),
+    d = currentData(feeds, t),
+    live = d.fixes.length > 0;
+  const speeds = d.fixes.filter((f) => f.kph !== null).map((f) => f.kph);
+  const newest = Math.max(...d.fixes.map((f) => f.at));
+  text(
+    'status',
+    live
+      ? 'GPS · ' + age(t - newest) + ' ago'
+      : d.speeds
+        ? 'Rolling speeds only'
+        : loading
+          ? 'Connecting'
+          : 'No fresh data',
+  );
+  $('status').dataset.ok = live ? 'yes' : 'no';
+  const totals = Object.keys(feedURLs(r));
+  const available = totals.filter((k) => d[k]);
+  text(
+    'issues',
+    totals
+      .filter((k) => errors[k] || (feeds[k] && !d[k]))
+      .map((k) => labels[k] + ' · ' + (errors[k] || 'update too old or ahead of clock'))
+      .join('  /  '),
+  );
+  text(
+    'updated',
+    live
+      ? 'Newest fix ' + ist(newest)
+      : d.gps
+        ? 'No recent fix on this stretch'
+        : 'GPS unavailable',
+  );
+  text('value', median(speeds)?.toFixed(1) ?? '—');
+  text(
+    'readout',
+    speeds.length
+      ? 'Median reported bus speed, including stops'
+      : live
+        ? 'These fixes have no reported speed'
+        : 'No recent speed samples',
+  );
+  text('sample', d.gps ? speeds.length : '—');
+  text('fresh', d.gps ? d.fixes.length : '—');
+  text(
+    'window',
+    d.speeds
+      ? d.segments.length +
+          ' matched links · Source updated ' +
+          ist(d.speeds.time) +
+          ' · Typical is the same hour over the last 7 days.'
+      : 'No recent speed summary available.',
+  );
+  text(
+    'alerts',
+    !totals.includes('alerts')
+      ? 'No police feed for this corridor.'
+      : !d.alerts
+        ? 'No current police feed available.'
+        : d.reports.length
+          ? d.reports
+              .map((v) =>
+                [v.agency, v.type, v.place, (v.m / 1000).toFixed(1) + ' km along corridor']
+                  .filter(Boolean)
+                  .join(' · '),
+              )
+              .join(' / ')
+          : 'No active reports matched within 175 m. Conditions remain unverified.',
+  );
+  const evidence = monitor.measure(d, t, Number($('direction').value));
+  explain(evidence);
+  const key = [
+    JSON.stringify(evidence),
+    r.id,
+    ...available.map((k) => k + feeds[k].time),
+    d.segments.length,
+    d.fixes.length,
+    d.reports.length,
+    $('direction').value,
+    expanded,
+  ].join('/');
+  if (renderKey !== key) {
+    showLinks(d.segments);
+    draw(d, evidence.group);
+    renderKey = key;
+    text(
+      'scope',
+      selected
+        ? 'Highlighted · ' +
+            selected.from +
+            ' → ' +
+            selected.to +
+            ' · ' +
+            selected.kph.toFixed(1) +
+            ' km/h over the last hour'
+        : 'No measured link selected. Distance starts at ' + r.a + '.',
+    );
+  }
+  $('sources').replaceChildren();
+  for (const [k, url] of Object.entries(feedURLs(r))) {
+    const row = el('div', ''),
+      a = el('a', labels[k]);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    const ttl = { gps: FIX_TTL, speeds: WINDOW_TTL, alerts: ALERT_TTL }[k];
+    row.append(
+      a,
+      ' · ' +
+        (feeds[k]
+          ? ist(feeds[k].time) + ' · ' + (d[k] ? 'within time limit' : 'excluded')
+          : errors[k] || 'checking') +
+        ' · expires after ' +
+        age(ttl),
+    );
+    $('sources').append(row);
+  }
+  $('download').disabled = !available.length;
+  $('refresh').disabled = loading || t - lastRequest < 15;
+  text('refresh', loading ? 'Updating…' : '↻ Refresh');
+}
+async function refresh(full = true) {
+  if (loading || document.hidden || !navigator.onLine) return;
+  if (cloud && r.id !== pilotRoad.id) return;
+  loading = true;
+  lastRequest = now();
+  if (full) lastFull = lastRequest;
+  const signal = controller.signal;
+  render();
+  if (cloud) return refreshCloud(signal);
+  await Promise.all(
+    (full ? Object.keys(feedURLs(r)) : ['gps']).map(async (kind) => {
+      try {
+        const feed = await requestFeed(
+          r,
+          kind,
+          AbortSignal.any([signal, AbortSignal.timeout(22000)]),
+          monitor,
+        );
+        if (signal.aborted) return;
+        feeds[kind] = feed;
+        delete errors[kind];
+      } catch (e) {
+        if (signal.aborted) return;
+        delete feeds[kind];
+        errors[kind] = e.name === 'TimeoutError' ? 'timeout' : e.message;
+      }
+      renderKey = '';
+      render();
+    }),
+  );
+  if (!signal.aborted) {
+    loading = false;
+    render();
+  }
+}
+function choose() {
+  controller?.abort();
+  controller = new AbortController();
+  remote = null;
+  cloud = !!endpoint && $('mode').value === 'aws';
+  lastRequest = lastFull = 0;
+  $('legend').hidden = cloud;
+  $('poll').hidden = !cloud;
+  $('direction').disabled = false;
+  document.querySelector('.links').hidden = cloud;
+  document.querySelector('.summary').hidden = cloud;
+  text(
+    'history',
+    cloud ? 'AWS Mumbai · Collector history' : 'Direct feed · This tab · 5 min window',
+  );
+  text('mapTitle', cloud ? 'Observed slowdown span' : 'Bus positions');
+  text('filterLabel', cloud ? 'Direction for active drops' : 'Direction for drops and links');
+  text(
+    'cadence',
+    cloud
+      ? 'Polling the NH 65 snapshot every 15 seconds while visible. Collector history is independent of this tab. No automatic fallback.'
+      : directCadence,
+  );
+  r = corridor(ROADS.find((v) => v.id === $('corridor').value));
+  monitor = sessionMonitor(r);
+  feeds = {};
+  errors = {};
+  loading = expanded = false;
+  selected = null;
+  renderKey = '';
+  text('title', r.ref + ' · ' + r.label);
+  text(
+    'route',
+    r.a + ' to ' + r.b + ' · ' + (r.length / 1000).toFixed(1) + ' km · Distance from ' + r.a,
+  );
+  text('provider', cloud ? 'AWS · Mumbai' : r.agency + ' / GPS');
+  $('direction').replaceChildren(
+    new Option('Both directions', '0'),
+    new Option('Toward ' + r.b, '1'),
+    new Option('Toward ' + r.a, '-1'),
+  );
+  history.replaceState(null, '', '#' + r.id);
+  render();
+  refresh();
+}
+for (const road of ROADS) $('corridor').add(new Option(road.ref + ' · ' + road.label, road.id));
+if (ROADS.some((v) => v.id === location.hash.slice(1)))
+  $('corridor').value = location.hash.slice(1);
+$('corridor').onchange = choose;
+if (endpoint) {
+  $('mode').options[1].disabled = false;
+  $('mode').options[1].textContent = 'AWS · NH 65 snapshot';
+  $('mode').value = $('corridor').value === pilotRoad.id ? 'aws' : 'direct';
+}
+$('mode').onchange = choose;
+$('more').onclick = () => {
+  expanded = !expanded;
+  render();
+};
+$('direction').onchange = () => {
+  expanded = false;
+  render();
+};
+$('refresh').onclick = () => refresh();
+$('download').onclick = () => {
+  render();
+  if ($('download').disabled) return;
+  const t = now(),
+    d = currentData(feeds, t);
+  const row = cloud ? publish(remote, t) : null;
+  if (cloud && !row) return;
+  const batch = cloud
+    ? {
+        source: 'aws-snapshot',
+        ...row,
+        selection: operatorView(row, Number($('direction').value)),
+      }
+    : {
+        source: 'direct-session',
+        ...snapshot(r, feeds, t),
+        evidence: monitor.measure(d, t, Number($('direction').value)),
+      };
+  const a = el('a', '');
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(batch, null, 2)], { type: 'application/json' }),
+  );
+  a.download = 'queuewatch-' + r.id + '-' + t + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+choose();
+function tick() {
+  if (document.hidden) return;
+  render();
+  if (now() - lastRequest >= 15) refresh(now() - lastFull >= 120);
+}
+function disconnect() {
+  controller.abort();
+  controller = new AbortController();
+  loading = false;
+  lastRequest = lastFull = 0;
+  feeds = {};
+  remote = null;
+  errors = {};
+  monitor.clear();
+  renderKey = '';
+  render();
+}
+window.addEventListener('offline', disconnect);
+window.addEventListener('online', () => refresh());
+window.addEventListener('pagehide', disconnect);
+document.addEventListener('visibilitychange', () => (document.hidden ? disconnect() : tick()));
+setInterval(tick, 2000);
+</script>
+</body></html>

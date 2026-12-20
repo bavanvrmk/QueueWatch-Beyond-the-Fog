@@ -1,0 +1,30 @@
+# Beyond the Fog · parked demonstration
+
+The local captioned film runs 69 seconds. It uses a fresh public feed capture, a browser permission denial, the recorded NH 65 slowdown in a controlled local envelope, a deliberate browser outage and the earlier AWS deployment record. The phone and vehicle are absent. Do not stage hazards.
+
+## Clean walkthrough
+
+Use a fresh checkout of the release source. Install Node 22 or newer and desktop Chrome. Leave QUEUEWATCH_ENDPOINT unset. Run the following from the project root.
+
+~~~sh
+npm ci --ignore-scripts
+npm run check
+npm run test:ui
+npm run test:operator
+node tools/check-parked.mjs
+npm run test:live
+node tools/check-session.mjs
+node tools/check-worker.mjs
+~~~
+
+The final three commands read real public feeds. Sparse service can leave the session waiting for comparison and can fail a live test. Never substitute a replay for a successful live check. Run `npm start` for the local site or open dist/index.html and dist/pilot.html. Android instructions are in the [phone guide](../android/README.md).
+
+1. Open NH 65 and check the source, timestamp and number of speed reports. Change direction and compare the exported aggregate. The hourly table includes stop dwell.
+2. Check the parked page in a browser with no location access. Missing device data leaves bus observations independent. Avoid granting permissions for this walkthrough.
+3. Inspect the [two-bus replay](../tests/operator-fixture.mjs) with `npm run test:operator`. The measured drops overlap a stop and a signal. A controlled clock ages out evidence before the complete snapshot expires.
+4. Compare Delhi or Chennai with Hyderabad. When speed is absent, keep the dash. Disconnect the browser in its test context and inspect clearing, disabled export and fresh recovery.
+5. Show the [retired AWS pilot](AWS-PILOT.md) and [local counters](AWS.md). The local worker uses memory for its reader and contacts public feeds only.
+
+To rebuild the film, install FFmpeg with libx264 and run `node tools/film.mjs` after the direct build. Output is .local/film/QueueWatch.mp4. The capture needs an available public GPS header. It stops on a failed check. The final slide describes the [dated field review](FIELD.md), separate from the current capture.
+
+[Issue status](ISSUE-REVIEW.md) · [Release checklist](SUBMISSION.md) · [Project](../README.md)

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Inspect reported bus GPS positions, rolling travel speeds and traffic police reports along Indian highway corridors.">
+<title>QueueWatch · Indian highway observations</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 50 40" width="40" aria-hidden="true"><path d="M24 4H12L1 20l11 16h12L13 20zm18 0H30L19 20l11 16h12L31 20z" fill="#ff5828"/></svg>QueueWatch</div>
+<span class="mono" id="status" role="status">Connecting</span><button id="refresh">↻ Refresh</button></header>
+<main>
+<div class="intro"><div><div class="mono">India &nbsp; / &nbsp; Highway monitor</div><h1 id="title">Highway observations</h1><p id="route"></p></div>
+<div class="pickers">
+<label>Observation source<select id="mode"><option value="direct">Direct · this tab</option><option value="aws" disabled>AWS · not configured</option></select></label>
+<label>Choose a corridor<select id="corridor"></select></label></div></div>
+<p style="margin-bottom:16px"><a href="./pilot.html">Beyond the Fog · Check this device while parked →</a></p>
+<div id="issues" role="status"></div>
+<section class="panel">
+<div class="map">
+<div class="bar"><b id="mapTitle">Bus positions</b><span id="updated"></span></div>
+<div id="diagram"></div>
+<div class="legend" id="legend"><span>● &nbsp;GPS fix</span><span>━ &nbsp;Selected link</span><span>Direction unknown includes stopped buses</span></div>
+<p id="scope"></p>
+</div>
+<aside>
+<div class="mono" id="provider">Vehicle observations</div>
+<div class="metric"><strong id="value">—</strong><span>km/h</span></div>
+<p id="readout">Waiting for GPS reports</p>
+<dl><div><dt>Fixes ≤ 120 s</dt><dd id="fresh">—</dd></div>
+<div><dt>Reporting speed</dt><dd id="sample">—</dd></div>
+<div><dt>Queue tail</dt><dd>Unconfirmed</dd></div>
+</dl>
+</aside></section>
+<section class="evidence" aria-labelledby="decision">
+<div class="bar"><div><div class="mono" id="history">Direct feed · This tab · 5 min window</div><h2 id="decision" role="status">Checking observations</h2></div>
+<label><span id="filterLabel">Direction for drops and links</span><select id="direction"></select></label></div>
+<p id="reason"></p>
+<div class="counts"><div>Distinct buses with active drops<b id="active">—</b></div><div>Rapid · 4–30 s<b id="rapid">—</b></div><div>Coarse · 31–75 s<b id="coarse">—</b></div></div>
+<p id="group"></p>
+<p>Each drop is a loss of at least 20 km/h to 15 km/h or less. The median above includes both directions. When present, a yellow bracket marks the observed group. Its length cannot establish queue length.</p>
+<p id="poll" hidden></p>
+</section>
+<section class="summary"><b>Traffic police</b><div id="alerts">Checking available reports…</div></section>
+<section class="links">
+<div class="bar"><div><div class="mono">Rolling 60 minutes</div><h2>Stop-to-stop bus speeds</h2></div></div>
+<p id="window"></p><div id="slow"></div>
+<p>Includes stops and signals. Select a link to highlight its span above. Routes can overlap.</p>
+<div id="table"></div><button id="more" hidden></button>
+</section>
+<details open><summary>Data sources &amp; freshness</summary>
+<div id="sources"></div>
+<p>Only GPS fixes within 20 m of the road line are included. This can miss highway buses and still include buses on closer service roads. A bus speed is not the speed of all traffic. Missing evidence never means the road is clear.</p>
+<p id="cadence">GPS refreshes every 15 seconds while visible. Links and reports refresh every two minutes.</p>
+<p>Times are IST. This research dashboard is unsuitable for driving decisions.</p>
+<button id="download" disabled>Export aggregate evidence ↓</button>
+</details>
+<footer><span>Data via <a href="https://api.reclaim.city/docs/">reclaim.city</a> · <a href="https://www.reclaimchennai.city/">Reclaim Chennai</a></span>
+<span>Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> via <a href="https://project-osrm.org/">OSRM</a></span>
+<a href="https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog">Source ↗</a></footer>
+</main>
+<script type="module">/*SCRIPT*/</script>
+</body></html>

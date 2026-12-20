@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beyond the Fog · QueueWatch</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f5f5ee;
+        color: #102735;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        margin: 0;
+      }
+      main {
+        width: min(94%, 1020px);
+        margin: auto;
+        padding: 20px 8px 48px;
+      }
+      header,
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        font-weight: 800;
+        font-size: 21px;
+        margin-bottom: 32px;
+      }
+      a {
+        color: #145952;
+        font-size: 14px;
+      }
+      header span:before {
+        content: '❮❮';
+        color: #fb5827;
+        letter-spacing: -4px;
+        margin-right: 12px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(37px, 7vw, 66px);
+        letter-spacing: -0.055em;
+        line-height: 1.1;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.03em;
+      }
+      small,
+      .k {
+        font:
+          700 12px/1.6 ui-monospace,
+          monospace;
+        letter-spacing: 1.3px;
+        text-transform: uppercase;
+        color: #24635b;
+      }
+      section {
+        border-radius: 20px;
+        padding: clamp(16px, 3vw, 30px);
+        margin-top: 20px;
+        border: 1px solid #d4dbd6;
+        background: white;
+      }
+      .live {
+        background: #112938;
+        color: white;
+        border: 0;
+      }
+      .live small,
+      .live .k {
+        color: #92ebd0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin: 22px 0;
+      }
+      .metric {
+        border-top: 1px solid #45606c;
+        padding-top: 10px;
+        color: #c2d7dc;
+      }
+      strong {
+        display: block;
+        color: white;
+        font-size: clamp(27px, 5vw, 44px);
+        font-weight: 600;
+        letter-spacing: -0.04em;
+      }
+      .note {
+        color: #52645e;
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      .live .note {
+        color: #c2d7dc;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        font-size: 14px;
+        border: 1px solid #aabfbb;
+        background: #eef7f2;
+        border-radius: 10px;
+        padding: 10px 16px;
+        cursor: pointer;
+        color: #143b32;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .check {
+        border-top: 1px solid #d4dbd6;
+        padding: 14px 0;
+        margin-top: 12px;
+      }
+      #state {
+        color: #ffb597;
+      }
+      footer {
+        margin-top: 22px;
+      }
+      output {
+        font-size: 14px;
+      }
+      @media (max-width: 560px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+        .metric:last-child {
+          grid-column: 1/-1;
+        }
+        .metric {
+          font-size: 14px;
+        }
+        .check {
+          align-items: start;
+          flex-direction: column;
+        }
+        header {
+          font-size: 18px;
+        }
+        header a {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>QueueWatch</span><a href="./index.html#mumbai-road">Highway dashboard ↗</a>
+      </header>
+      <small>Stationary research pilot · India</small>
+      <h1>Beyond the Fog</h1>
+      <p>
+        Check what your device and the highway feed can tell you before setting out. Use only while
+        parked.
+      </p>
+      <section class="live">
+        <div class="row">
+          <small id="mode"></small><span id="state" role="status">Connecting…</span>
+        </div>
+        <h2>NH 65 · Hydernagar to Patancheru</h2>
+        <div class="grid">
+          <div class="metric">Recent GPS fixes<strong id="fix">—</strong></div>
+          <div class="metric">Reporting speed<strong id="speeds">—</strong></div>
+          <div class="metric">Median bus speed · km/h<strong id="speed">—</strong></div>
+        </div>
+        <p id="age"></p>
+        <p class="note">
+          Both directions, including stops. Only fixes up to 60 seconds old at collection qualify.
+          Snapshots expire after 60 seconds. Refreshes every 30 seconds.
+        </p>
+        <p class="note"><span id="evidence"></span>Visibility unknown · Queue unconfirmed · No obstacle detection</p>
+      </section>
+      <section>
+        <div class="row">
+          <h2>Check this device</h2>
+          <small>Local only</small>
+        </div>
+        <p class="note">
+          Each optional check requests one reading. Location and motion stay in this tab. Results
+          expire after one minute. A browser reading cannot verify vehicle sensors.
+        </p>
+        <p class="note" id="availability" role="status"></p>
+        <div class="row check">
+          <button id="location">Check location</button><output id="loc">Untested</output>
+        </div>
+        <div class="row check">
+          <button id="motion">Check motion</button><output id="mov">Untested</output>
+        </div>
+        <p class="note">
+          Camera, car speed, radar and native Android integrations are outside this browser test.
+        </p>
+      </section>
+      <footer class="note">
+        Public bus observations via
+        <a href="https://api.reclaim.city/docs/">reclaim.city and TGSRTC</a> · Geometry ©
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ·
+        <a href="https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog">Source</a>
+      </footer>
+    </main>
+    <script type="module">
+      /*APP*/
+    </script>
+  </body>
+</html>

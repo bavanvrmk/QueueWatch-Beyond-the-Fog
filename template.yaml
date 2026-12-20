@@ -1,0 +1,24 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: QueueWatch private batch evaluator with aggregate CloudWatch metrics
+Resources:
+  Evaluate:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: aws/handler.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      Timeout: 30
+      MemorySize: 256
+      ReservedConcurrentExecutions: 2
+      Policies:
+        - AWSLambdaBasicExecutionRole
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Evaluate}'
+      RetentionInDays: 7
+Outputs:
+  FunctionName:
+    Value: !Ref Evaluate

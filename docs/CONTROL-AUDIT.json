@@ -1,0 +1,110 @@
+[
+  {
+    "id": "mumbai-road",
+    "axis": [
+      "Hydernagar",
+      "Patancheru"
+    ],
+    "length": 13976,
+    "asOf": "2026-12-19T14:52:21Z",
+    "stops": 16,
+    "signals": 6,
+    "signalAreas": [
+      {
+        "start": 2529,
+        "end": 2568
+      },
+      {
+        "start": 7321,
+        "end": 7370
+      }
+    ],
+    "direction": "unknown",
+    "endpointCount": 129,
+    "nearStop": 31,
+    "coverage": "partial",
+    "speedAt": 1797704496
+  },
+  {
+    "id": "medchal",
+    "axis": [
+      "Kompally approach",
+      "Medchal"
+    ],
+    "length": 13737,
+    "asOf": "2026-12-19T14:52:21Z",
+    "stops": 4,
+    "signals": 0,
+    "signalAreas": [],
+    "direction": "unknown",
+    "endpointCount": 66,
+    "nearStop": 7,
+    "coverage": "unknown",
+    "speedAt": 1797704496
+  },
+  {
+    "id": "delhi",
+    "axis": [
+      "Mukarba Chowk",
+      "Alipur approach"
+    ],
+    "length": 6809,
+    "asOf": "2026-12-19T14:52:21Z",
+    "stops": 12,
+    "signals": 1,
+    "signalAreas": [
+      {
+        "start": 194,
+        "end": 194
+      }
+    ],
+    "direction": "unknown",
+    "endpointCount": 14,
+    "nearStop": 8,
+    "coverage": "partial",
+    "speedAt": 1797704147
+  },
+  {
+    "id": "gst",
+    "axis": [
+      "Perungalathur",
+      "Urapakkam"
+    ],
+    "length": 8161,
+    "asOf": "2026-12-19T14:52:21Z",
+    "stops": 6,
+    "signals": 6,
+    "signalAreas": [
+      {
+        "start": 501,
+        "end": 542
+      },
+      {
+        "start": 3870,
+        "end": 3881
+      }
+    ],
+    "direction": "unknown",
+    "endpointCount": 42,
+    "nearStop": 6,
+    "coverage": "partial",
+    "speedAt": 1797704148
+  },
+  {
+    "id": "guntur",
+    "axis": [
+      "Mangalagiri",
+      "Guntur approach"
+    ],
+    "length": 12616,
+    "asOf": "2026-12-19T14:52:21Z",
+    "stops": 6,
+    "signals": 0,
+    "signalAreas": [],
+    "direction": "unknown",
+    "endpointCount": 5,
+    "nearStop": 0,
+    "coverage": "unknown",
+    "speedAt": 1797704462
+  }
+]

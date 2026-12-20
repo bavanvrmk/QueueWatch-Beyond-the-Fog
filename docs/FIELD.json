@@ -1,0 +1,689 @@
+{
+  "sources": [
+    {
+      "id": "mumbai-road",
+      "operator": "TGSRTC",
+      "from": "Hydernagar",
+      "to": "Patancheru",
+      "urls": {
+        "gps": "https://maps.reclaim.city/tgsrtc/rt/vehicle_positions.json",
+        "speeds": "https://api.reclaim.city/traffic/v1/hyderabad/speeds?bbox=78.26413,17.49088,78.38793,17.53141",
+        "alerts": "https://api.reclaim.city/traffic/v1/hyderabad/alerts?state=active&bbox=78.26413,17.49088,78.38793,17.53141"
+      }
+    },
+    {
+      "id": "medchal",
+      "operator": "TGSRTC",
+      "from": "Kompally approach",
+      "to": "Medchal",
+      "urls": {
+        "gps": "https://maps.reclaim.city/tgsrtc/rt/vehicle_positions.json",
+        "speeds": "https://api.reclaim.city/traffic/v1/hyderabad/speeds?bbox=78.47757,17.51351,78.49691,17.63785",
+        "alerts": "https://api.reclaim.city/traffic/v1/hyderabad/alerts?state=active&bbox=78.47757,17.51351,78.49691,17.63785"
+      }
+    },
+    {
+      "id": "delhi",
+      "operator": "DTC + Cluster",
+      "from": "Mukarba Chowk",
+      "to": "Alipur approach",
+      "urls": {
+        "gps": "https://maps.reclaim.city/delhi/rt/vehicle_positions.json",
+        "speeds": "https://api.reclaim.city/traffic/v1/delhi/speeds?bbox=77.13784,28.73622,77.15704,28.80141",
+        "alerts": "https://api.reclaim.city/traffic/v1/delhi/alerts?state=active&bbox=77.13784,28.73622,77.15704,28.80141"
+      }
+    },
+    {
+      "id": "gst",
+      "operator": "MTC",
+      "from": "Perungalathur",
+      "to": "Urapakkam",
+      "urls": {
+        "gps": "https://maps.reclaim.city/mapsv2/rt/vehicle_positions.json",
+        "speeds": "https://api.reclaim.city/traffic/v1/chennai/speeds?bbox=80.05854,12.84262,80.10149,12.91181",
+        "alerts": "https://api.reclaim.city/traffic/v1/chennai/alerts?state=active&bbox=80.05854,12.84262,80.10149,12.91181"
+      }
+    },
+    {
+      "id": "guntur",
+      "operator": "APSRTC",
+      "from": "Mangalagiri",
+      "to": "Guntur approach",
+      "urls": {
+        "gps": "https://maps.reclaim.city/apsrtc/rt/vehicle_positions.json",
+        "speeds": "https://api.reclaim.city/traffic/v1/andhra-pradesh/speeds?bbox=80.48125,16.32141,80.5588,16.4114"
+      }
+    }
+  ],
+  "runs": [
+    [
+      {
+        "corridor": "mumbai-road",
+        "start": 1797704448,
+        "end": 1797704646,
+        "polls": 21,
+        "headers": 15,
+        "maxHeaderGap": 22,
+        "maxPollGap": 13,
+        "outages": 0,
+        "fixes": [
+          6,
+          10
+        ],
+        "speeds": [
+          6,
+          10
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 1,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "duplicate": 136,
+          "direction": 2,
+          "lostMatch": 4
+        },
+        "pairs": 1,
+        "directionPolls": 42,
+        "pairedDirectionPolls": 1,
+        "controls": {
+          "stops": 16,
+          "signals": 6
+        },
+        "reasons": {
+          "no-pair": 41,
+          "monitoring": 1
+        },
+        "ages": {
+          "gps": [
+            7,
+            20
+          ],
+          "speeds": [
+            73,
+            181
+          ],
+          "alerts": [
+            1,
+            109
+          ]
+        },
+        "offsetExcluded": 46,
+        "crossings": 0,
+        "alerts": [
+          0,
+          0
+        ]
+      },
+      {
+        "corridor": "medchal",
+        "start": 1797704448,
+        "end": 1797704646,
+        "polls": 21,
+        "headers": 15,
+        "maxHeaderGap": 22,
+        "maxPollGap": 13,
+        "outages": 0,
+        "fixes": [
+          2,
+          10
+        ],
+        "speeds": [
+          2,
+          10
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 0,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "duplicate": 90
+        },
+        "pairs": 0,
+        "directionPolls": 42,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 4,
+          "signals": 0
+        },
+        "reasons": {
+          "no-pair": 42
+        },
+        "ages": {
+          "gps": [
+            7,
+            20
+          ],
+          "speeds": [
+            73,
+            181
+          ],
+          "alerts": [
+            1,
+            109
+          ]
+        },
+        "offsetExcluded": 11,
+        "crossings": 0,
+        "alerts": [
+          0,
+          0
+        ]
+      },
+      {
+        "corridor": "delhi",
+        "start": 1797704448,
+        "end": 1797704646,
+        "polls": 21,
+        "headers": 16,
+        "maxHeaderGap": 20,
+        "maxPollGap": 13,
+        "outages": 0,
+        "fixes": [
+          1,
+          4
+        ],
+        "speeds": [
+          0,
+          0
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 7,
+          "coarse": 2,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "missingSpeed": 19,
+          "duplicate": 32,
+          "lostMatch": 30
+        },
+        "pairs": 0,
+        "directionPolls": 42,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 12,
+          "signals": 1
+        },
+        "reasons": {
+          "position-only": 42
+        },
+        "ages": {
+          "gps": [
+            4,
+            17
+          ],
+          "speeds": [
+            301,
+            499
+          ],
+          "alerts": null
+        },
+        "offsetExcluded": 97,
+        "crossings": 0,
+        "alerts": null
+      },
+      {
+        "corridor": "gst",
+        "start": 1797704449,
+        "end": 1797704646,
+        "polls": 21,
+        "headers": 16,
+        "maxHeaderGap": 20,
+        "maxPollGap": 13,
+        "outages": 0,
+        "fixes": [
+          1,
+          4
+        ],
+        "speeds": [
+          0,
+          0
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 8,
+          "coarse": 2,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "missingSpeed": 18,
+          "duplicate": 37,
+          "lostMatch": 24
+        },
+        "pairs": 0,
+        "directionPolls": 42,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 6,
+          "signals": 6
+        },
+        "reasons": {
+          "position-only": 42
+        },
+        "ages": {
+          "gps": [
+            3,
+            15
+          ],
+          "speeds": [
+            301,
+            498
+          ],
+          "alerts": [
+            164,
+            361
+          ]
+        },
+        "offsetExcluded": 40,
+        "crossings": 0,
+        "alerts": [
+          0,
+          0
+        ]
+      },
+      {
+        "corridor": "guntur",
+        "start": 1797704448,
+        "end": 1797704646,
+        "polls": 21,
+        "headers": 14,
+        "maxHeaderGap": 21,
+        "maxPollGap": 11,
+        "outages": 0,
+        "fixes": [
+          0,
+          2
+        ],
+        "speeds": [
+          0,
+          2
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 0,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "duplicate": 20
+        },
+        "pairs": 0,
+        "directionPolls": 42,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 6,
+          "signals": 0
+        },
+        "reasons": {
+          "no-fixes": 6,
+          "no-pair": 36
+        },
+        "ages": {
+          "gps": [
+            3,
+            18
+          ],
+          "speeds": [
+            105,
+            272
+          ],
+          "alerts": null
+        },
+        "offsetExcluded": 23,
+        "crossings": 0,
+        "alerts": null
+      }
+    ],
+    [
+      {
+        "corridor": "mumbai-road",
+        "start": 1797704722,
+        "end": 1797704770,
+        "polls": 6,
+        "headers": 4,
+        "maxHeaderGap": 19,
+        "maxPollGap": 11,
+        "outages": 0,
+        "fixes": [
+          5,
+          9
+        ],
+        "speeds": [
+          5,
+          9
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 0,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "direction": 2,
+          "duplicate": 31
+        },
+        "pairs": 0,
+        "directionPolls": 12,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 16,
+          "signals": 6
+        },
+        "reasons": {
+          "no-pair": 12
+        },
+        "ages": {
+          "gps": [
+            9,
+            20
+          ],
+          "speeds": [
+            104,
+            152
+          ],
+          "alerts": [
+            2,
+            50
+          ]
+        },
+        "offsetExcluded": 21,
+        "crossings": 0,
+        "alerts": [
+          0,
+          0
+        ]
+      },
+      {
+        "corridor": "medchal",
+        "start": 1797704722,
+        "end": 1797704770,
+        "polls": 6,
+        "headers": 4,
+        "maxHeaderGap": 19,
+        "maxPollGap": 11,
+        "outages": 0,
+        "fixes": [
+          4,
+          5
+        ],
+        "speeds": [
+          4,
+          5
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 0,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "direction": 1,
+          "duplicate": 20
+        },
+        "pairs": 0,
+        "directionPolls": 12,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 4,
+          "signals": 0
+        },
+        "reasons": {
+          "no-pair": 12
+        },
+        "ages": {
+          "gps": [
+            9,
+            20
+          ],
+          "speeds": [
+            104,
+            152
+          ],
+          "alerts": [
+            2,
+            50
+          ]
+        },
+        "offsetExcluded": 0,
+        "crossings": 0,
+        "alerts": [
+          0,
+          0
+        ]
+      },
+      {
+        "corridor": "delhi",
+        "start": 1797704721,
+        "end": 1797704770,
+        "polls": 6,
+        "headers": 4,
+        "maxHeaderGap": 22,
+        "maxPollGap": 11,
+        "outages": 0,
+        "fixes": [
+          3,
+          4
+        ],
+        "speeds": [
+          0,
+          0
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 1,
+          "coarse": 0,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "missingSpeed": 7,
+          "duplicate": 15,
+          "lostMatch": 4
+        },
+        "pairs": 0,
+        "directionPolls": 12,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 12,
+          "signals": 1
+        },
+        "reasons": {
+          "position-only": 12
+        },
+        "ages": {
+          "gps": [
+            8,
+            19
+          ],
+          "speeds": [
+            574,
+            623
+          ],
+          "alerts": null
+        },
+        "offsetExcluded": 20,
+        "crossings": 6,
+        "alerts": null
+      },
+      {
+        "corridor": "gst",
+        "start": 1797704721,
+        "end": 1797704770,
+        "polls": 6,
+        "headers": 4,
+        "maxHeaderGap": 22,
+        "maxPollGap": 11,
+        "outages": 0,
+        "fixes": [
+          8,
+          9
+        ],
+        "speeds": [
+          0,
+          0
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 5,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "missingSpeed": 14,
+          "duplicate": 35,
+          "lostMatch": 2
+        },
+        "pairs": 0,
+        "directionPolls": 12,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 6,
+          "signals": 6
+        },
+        "reasons": {
+          "position-only": 12
+        },
+        "ages": {
+          "gps": [
+            6,
+            18
+          ],
+          "speeds": [
+            573,
+            622
+          ],
+          "alerts": [
+            136,
+            185
+          ]
+        },
+        "offsetExcluded": 3,
+        "crossings": 6,
+        "alerts": [
+          0,
+          0
+        ]
+      },
+      {
+        "corridor": "guntur",
+        "start": 1797704722,
+        "end": 1797704770,
+        "polls": 6,
+        "headers": 3,
+        "maxHeaderGap": 32,
+        "maxPollGap": 11,
+        "outages": 0,
+        "fixes": [
+          1,
+          1
+        ],
+        "speeds": [
+          1,
+          1
+        ],
+        "intervals": {
+          "short": 0,
+          "rapid": 0,
+          "coarse": 0,
+          "long": 0
+        },
+        "events": {
+          "rapid": 0,
+          "coarse": 0
+        },
+        "exclusions": {
+          "duplicate": 5
+        },
+        "pairs": 0,
+        "directionPolls": 12,
+        "pairedDirectionPolls": 0,
+        "controls": {
+          "stops": 6,
+          "signals": 0
+        },
+        "reasons": {
+          "no-pair": 12
+        },
+        "ages": {
+          "gps": [
+            4,
+            25
+          ],
+          "speeds": [
+            70,
+            118
+          ],
+          "alerts": null
+        },
+        "offsetExcluded": 0,
+        "crossings": 0,
+        "alerts": null
+      }
+    ]
+  ],
+  "evaluation": {
+    "monitored": 1,
+    "unlabelled": 1,
+    "unmatched": 0,
+    "conflicts": 0,
+    "truePositive": 0,
+    "trueNegative": 0,
+    "falseAlarm": 0,
+    "miss": 0,
+    "delaySeconds": [],
+    "precision": null,
+    "recall": null,
+    "falseAlarmRate": null
+  },
+  "localMetrics": {
+    "at": 1797704577,
+    "PollFailures": 0,
+    "MissedSlots": 0,
+    "SourceAge": 8,
+    "FreshFixes": 8,
+    "UsablePairs": 1,
+    "RapidDrops": 0,
+    "SuppressedGroups": 0,
+    "PossibleQueues": 0
+  }
+}
