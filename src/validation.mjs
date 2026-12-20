@@ -60,14 +60,55 @@ export function coverage(rows) {
 }
 
 // This is a retrospective scorer. No labels or results are consumed by the app.
+function reviewLink(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[^/\s]/.test(value) || /\s/.test(value))
+    return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function covers(span, ref) {
+  if (!Array.isArray(span) || span.length !== 2 || !span.every(Number.isFinite)) return false;
+  const [start, end] = span;
+  // The collector rounds the upper endpoint outwards to the next ten metres.
+  const length = lengths.get(ref.corridor);
+  return (
+    start >= 0 &&
+    start <= end &&
+    start <= length &&
+    end <= Math.ceil(length / 10) * 10 &&
+    start - 450 <= ref.m &&
+    end + 450 >= ref.m
+  );
+}
+
 export function evaluate(rows, labels = [], calibration = []) {
   const windows = new Map(),
     references = new Map();
-  const heldOut = new Set(calibration.map((r) => slot(r.corridor, r.dir, r.at)));
-  for (const row of rows) {
+  const heldOut = new Set(
+    calibration.map((r) => {
+      if (
+        !lengths.has(r.corridor) ||
+        ![1, -1].includes(r.dir) ||
+        !Number.isSafeInteger(r.at) ||
+        r.at < 0
+      )
+        throw Error('Invalid calibration window');
+      return slot(r.corridor, r.dir, r.at);
+    }),
+  );
+  const seen = new Set();
+  for (const row of [...rows].sort((a, b) => a.observedAt - b.observedAt)) {
     for (const d of row.directions) {
       const key = slot(row.corridor, d.dir, row.observedAt);
-      if (heldOut.has(key) || !row.updates.gps) continue;
+      const header = [row.corridor, d.dir, row.updates.gps].join('/');
+      if (!row.updates.gps || seen.has(header)) continue;
+      seen.add(header);
+      if (heldOut.has(key)) continue;
       if (!windows.has(key)) windows.set(key, []);
       windows.get(key).push({ ...d, at: row.observedAt });
     }
@@ -77,15 +118,21 @@ export function evaluate(rows, labels = [], calibration = []) {
       !lengths.has(ref.corridor) ||
       ![1, -1].includes(ref.dir) ||
       !Number.isSafeInteger(ref.at) ||
+      ref.at < 0 ||
+      (ref.context != null &&
+        !['routine-stop', 'signal', 'queue', 'spillback', 'opposing', 'other'].includes(
+          ref.context,
+        )) ||
       !Number.isFinite(ref.m) ||
       ref.m < 0 ||
       ref.m > lengths.get(ref.corridor) ||
       !['queue', 'negative'].includes(ref.label) ||
       !['camera', 'official'].includes(ref.source) ||
-      !/^https:\/\/[^/\s]+/.test(ref.url ?? '') ||
+      !reviewLink(ref.url) ||
       !ref.notes?.trim() ||
       ref.independent !== true ||
-      (ref.onset != null && (!Number.isSafeInteger(ref.onset) || ref.onset > ref.at))
+      (ref.onset != null &&
+        (!Number.isSafeInteger(ref.onset) || ref.onset < 0 || ref.onset > ref.at))
     )
       throw Error('Invalid independent review');
     const key = slot(ref.corridor, ref.dir, ref.at);
@@ -93,6 +140,9 @@ export function evaluate(rows, labels = [], calibration = []) {
   }
   const out = {
     monitored: 0,
+    excludedCalibration: 0,
+    abstentions: 0,
+    byContext: {},
     unlabelled: 0,
     unmatched: 0,
     conflicts: 0,
@@ -102,6 +152,9 @@ export function evaluate(rows, labels = [], calibration = []) {
     miss: 0,
     delaySeconds: [],
   };
+  for (const key of heldOut) {
+    if (references.delete(key)) out.excludedCalibration++;
+  }
   for (const [key, window] of windows) {
     if (!window.some((d) => d.pairs > 0)) continue;
     out.monitored++;
@@ -122,26 +175,35 @@ export function evaluate(rows, labels = [], calibration = []) {
     }
     const candidates = window.filter((x) => x.reason === 'possible-queue');
     const matches = near
-      .filter(
-        (x) =>
-          x.reason === 'possible-queue' &&
-          x.span &&
-          x.span[0] - 450 <= ref.m &&
-          x.span[1] + 450 >= ref.m,
-      )
+      .filter((x) => x.reason === 'possible-queue' && covers(x.span, ref))
       .sort((a, b) => a.at - b.at);
     if (candidates.length && !matches.length) {
       out.unmatched++;
       continue;
     }
-    if (ref.label === 'queue') {
-      if (!matches.length) out.miss++;
-      else {
-        out.truePositive++;
-        if (ref.onset != null) out.delaySeconds.push(matches[0].at - ref.onset);
-      }
-    } else if (matches.length) out.falseAlarm++;
-    else out.trueNegative++;
+    const context = (out.byContext[ref.context ?? 'unspecified'] ??= {
+      truePositive: 0,
+      trueNegative: 0,
+      miss: 0,
+      falseAlarm: 0,
+      abstentions: 0,
+    });
+    const outcome =
+      ref.label === 'queue'
+        ? matches.length
+          ? 'truePositive'
+          : 'miss'
+        : matches.length
+          ? 'falseAlarm'
+          : 'trueNegative';
+    out[outcome]++;
+    context[outcome]++;
+    if (!matches.length && !near.some((x) => x.pairs > 0 && x.reason === 'monitoring')) {
+      out.abstentions++;
+      context.abstentions++;
+    }
+    if (outcome === 'truePositive' && ref.onset != null)
+      out.delaySeconds.push(matches[0].at - ref.onset);
   }
   out.unmatched += references.size;
   return {

@@ -4,6 +4,8 @@
 
 The browser and Lambda use the same road projection, age checks and summary functions. The browser contacts each source independently, cancels previous requests on corridor changes and clears failed results. A slow stop pair is evidence of delayed bus travel. Scheduled stops, signals or service roads can explain the delay.
 
+The [parked replay](PARKED-INTEGRATION.md) runs separately. Generated batches go to the loopback API, then to the browser and optional read-only Android relay. No simulated records enter public traffic.
+
 ## Two separate paths
 
 ~~~mermaid
@@ -12,7 +14,8 @@ flowchart LR
     A[Public feeds] --> B[Browser session]
     B --> C[Operator evidence]
     D[Phone sensors] --> E[Parked checks]
-    F[Pinned NH 65 package] --> E
+    F[Offline India indexes and NH 65 package] --> E
+    E --> R[Optional single Amazon Location request]
   end
   subgraph Retired_Mumbai_pilot
     G[EventBridge] --> H[Dispatcher Lambda] --> I[SQS] --> J[Worker Lambda]

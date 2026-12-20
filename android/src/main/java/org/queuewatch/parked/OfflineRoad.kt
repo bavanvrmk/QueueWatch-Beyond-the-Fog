@@ -28,7 +28,8 @@ class OfflineRoad private constructor(val expires: Long, val from: Long, val ben
 
     // Only return a direction when every plausible nearby edge agrees.
     fun direction(lon: Double, lat: Double, accuracy: Float, heading: Float, error: Float): Int? {
-        if (accuracy !in 0f..15f || heading !in 0f..360f || error !in 0f..20f) return null
+        if (lon !in -180.0..180.0 || lat !in -90.0..90.0 ||
+            accuracy !in 0f..15f || heading !in 0f..360f || heading == 360f || error !in 0f..20f) return null
         val scale = 111195 * cos(Math.toRadians(lat))
         var best = Double.POSITIVE_INFINITY
         var matched: Int? = null

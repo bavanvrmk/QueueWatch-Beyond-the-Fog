@@ -46,3 +46,87 @@ test('labelled abstention is a miss while missing comparisons remain unevaluable
   assert.equal(evaluate([withheld], [ref]).miss, 1);
   assert.equal(evaluate([{ ...withheld, updates: { gps: null } }], [ref]).unmatched, 1);
 });
+
+test('repeated headers cannot carry calibration evidence into another window', () => {
+  const repeat = { ...row, observedAt: 1201 };
+  const label = { ...ref, at: 1201 };
+  const result = evaluate([repeat, row], [ref, label], [ref]);
+  assert.equal(result.monitored, 0);
+  assert.equal(result.excludedCalibration, 1);
+  assert.equal(result.unmatched, 1);
+  assert.throws(() => evaluate([row], [ref], [{ ...ref, at: undefined }]));
+});
+
+test('labelled contexts separate abstentions, monitoring and signed onset latency', () => {
+  const scored = (reason, context) =>
+    evaluate(
+      [{ ...row, directions: [{ ...row.directions[0], reason }] }],
+      [{ ...ref, context, label: 'negative' }],
+    );
+  assert.equal(scored('near-control', 'signal').byContext.signal.abstentions, 1);
+  assert.equal(scored('monitoring', 'routine-stop').abstentions, 0);
+  assert.equal(scored('possible-queue', 'signal').byContext.signal.falseAlarm, 1);
+  assert.deepEqual(evaluate([row], [{ ...ref, at: 1010, onset: 1005 }]).delaySeconds, [-5]);
+  assert.throws(() => scored('monitoring', 'unsupported'));
+});
+
+test('malformed spans cannot produce labelled matches or false alarms', () => {
+  for (const span of [
+    [2100, 2000],
+    [2000, '2100'],
+    [-1, 2100],
+    [2000, Infinity],
+    [2000, 2100, 2200],
+  ]) {
+    const malformed = { ...row, directions: [{ ...row.directions[0], span }] };
+    for (const label of ['queue', 'negative']) {
+      const score = evaluate([malformed], [{ ...ref, label, m: 2050 }]);
+      assert.equal(score.unmatched, 1);
+      assert.equal(score.truePositive + score.falseAlarm, 0);
+    }
+  }
+});
+
+test('invalid onset and malformed review links cannot supply independent evidence', () => {
+  for (const change of [
+    { onset: -1 },
+    { url: 'https://?missing-host' },
+    { url: 'https://site.invalid/a b' },
+  ]) {
+    assert.throws(() => evaluate([row], [{ ...ref, ...change }]), /Invalid independent review/);
+  }
+});
+
+test('synthetic scoring rehearsal separates calibration, queues, routine stops and signals', () => {
+  const cases = [
+    ['queue', 'queue', 'possible-queue'], // excluded calibration
+    ['queue', 'queue', 'possible-queue'],
+    ['spillback', 'queue', 'near-control'],
+    ['routine-stop', 'negative', 'monitoring'],
+    ['signal', 'negative', 'possible-queue'],
+  ];
+  const rows = cases.map(([, , reason], i) => ({
+    ...row,
+    observedAt: 1000 + i * 300,
+    updates: { gps: 997 + i * 300 },
+    directions: [{ ...row.directions[0], reason }],
+  }));
+  const reviews = cases.map(([context, label], i) => ({
+    ...ref,
+    source: 'camera',
+    context,
+    label,
+    at: rows[i].observedAt,
+    onset: label === 'queue' ? rows[i].observedAt - 15 : null,
+  }));
+  const result = evaluate(rows, reviews, [reviews[0]]);
+  assert.equal(result.excludedCalibration, 1);
+  assert.equal(result.monitored, 4);
+  assert.equal(result.byContext.queue.truePositive, 1);
+  assert.equal(result.byContext.spillback.miss, 1);
+  assert.equal(result.abstentions, 1);
+  assert.equal(result.byContext['routine-stop'].trueNegative, 1);
+  assert.equal(result.byContext.signal.falseAlarm, 1);
+  assert.deepEqual(result.delaySeconds, [15]);
+  assert.deepEqual([result.precision, result.recall, result.falseAlarmRate], [0.5, 0.5, 0.5]);
+});

@@ -45,6 +45,7 @@ data class Profile(
     val highway: HighwayFix? = null,
     val matchHint: String = "Waiting for two accurate fixes.",
     val detail: Detail = Detail.UNKNOWN,
+    val cameraStartHeat: Band = Band.UNTESTED,
     val analysisMicros: Long? = null,
     val cameraAge: Long? = null,
     val locationAge: Long? = null
@@ -59,4 +60,16 @@ data class Profile(
     val vehicleBraking = false
     fun report() = "v$version $mode loc=$location cam=$camera accel=$acceleration " +
         "gyro=$rotation output=$playback thermal=$thermal mount=$mount braking=$vehicleBraking"
+}
+
+// A later quiet interval cannot repair the one frame from an earlier moving mount.
+class FrameGuard {
+    private var invalid = false
+    fun reset() { invalid = false }
+    fun invalidate() { invalid = true }
+    fun read(detail: Detail, acceleration: Band, rotation: Band) = when {
+        invalid -> Detail.MOTION
+        acceleration != Band.READY || rotation != Band.READY -> Detail.UNKNOWN
+        else -> detail
+    }
 }

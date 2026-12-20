@@ -2,6 +2,8 @@
 
 [Explore road labels and police feeds](india.html) · [Phone](../android/README.md) · [Submission](SUBMISSION.md)
 
+[State-level ingestion audit and live gaps](STATE-AUDIT.md)
+
 ## What is mapped
 
 The Android app searches two independent offline road indexes after checking five curated bus corridors. The combined catalog has **1,330 distinct labels**, including 682 NH, 625 SH, nine NE, two AH and 12 named roads. State highway numbers repeat. Two sources can describe the same road. The 40,922 indexed sections are storage chunks, not a count of highways. The network is incomplete. No percentage of India's roads or live coverage is claimed.
@@ -49,7 +51,13 @@ The initial probe used (78.384927, 17.499275) to (78.32, 17.51). The other four 
 
 Run `node tools/route-traffic.mjs medchal` with an authorised AWS CLI profile in AWS_PROFILE. Each invocation issues one request without retries. Other choices are gst, delhi, guntur and mumbai-road (full stretch). Append `--reverse` for the other direction. This tool never reads phone data.
 
-On Android, car checks are voluntary, parked-only and single-use. The app uses a restricted Amazon Location API key for two mapped points, or a [TomTom flow key](https://docs.tomtom.com/traffic-api/documentation/traffic-flow/flow-segment-data) for the midpoint. A personal check rounds the start forward to a 250 m boundary. Mapped points still reveal the approximate area. Entries stay in memory, clear on submission or close, and estimates expire after 60 seconds. TomTom requires close geometry, aligned road axes and confidence at least 0.7. Direction is unverified. The unauthenticated TomTom and HERE probes both returned HTTP 401. No successful TomTom response is claimed. HERE is not integrated. AWS CLI results do not verify the Android API-key path.
+On Android, car checks are voluntary, parked-only and single-use. The app uses a restricted Amazon Location API key for two mapped points, or a [TomTom flow key](https://docs.tomtom.com/traffic-api/documentation/traffic-flow/flow-segment-data) for the midpoint. A personal check rounds the start forward to a 250 m boundary. Mapped points still reveal the approximate area. Entries stay in memory, clear on submission or close, and estimates expire after 60 seconds. TomTom requires close geometry, aligned road axes and confidence at least 0.7. Direction is unverified. The unauthenticated TomTom and HERE probes both returned HTTP 401. No successful TomTom response is claimed. HERE is not integrated. The separate phone check below exercised Amazon Location only.
+
+## Stationary Android verification · 20 December 2026
+
+Installed the paired 0.4 debug build in place. Both offline indexes loaded. A separate debug matcher checked public NH 27 and NH 1 map vertices and verified that an indexed match cannot enable reporting. No location was injected into Android. Stationary GPS did not establish a highway match. Denying both location permissions showed location unavailable. The NH 44 Kompally to Medchal preview refreshed from no matching buses to two at a median 32 km/h. Network loss cleared the feeds. The app reopened offline and recovered after reconnection. Both grants, Wi-Fi and mobile data were restored.
+
+One phone request with a temporary CalculateRoutes-only Mumbai key used the public preview endpoints. Amazon returned 13,713 m, 23 min 17 s, best case 17 min 56 s and zero incidents in the response. All 315 route vertices projected within 100 m of the 13,737 m mapped axis. Proximity cannot establish carriageway identity. The estimate retained its alternate-road caveat, stayed separate from bus and police data and expired after 60 seconds. The credential field cleared on send. Temporary keys were deleted. A separate JVM check supplied a local HTTP 403 to the compiled client and verified rejection and connection cleanup. No second provider call was made. TomTom and moving-road verification remain untested.
 
 ## Reproduce the checks
 

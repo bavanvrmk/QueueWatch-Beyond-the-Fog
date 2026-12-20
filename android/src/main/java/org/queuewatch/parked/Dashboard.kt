@@ -33,7 +33,7 @@ private fun Band.withAge(age:Long?) = when {
 }
 
 @Composable
-fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed: Boolean,location:()->Unit,
+fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed: Boolean,steady:Boolean,location:()->Unit,
               camera:()->Unit,retry:()->Unit,plan: Proposal?,message: String,used:Boolean,
               ask:()->Unit,fingerprint:String,go:(Page)->Unit) {
     val paused=p.moving || p.mount==Mount.UNSTEADY || p.mode==Mode.PAUSED || !resumed
@@ -49,11 +49,12 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
         else -> null
     }
     Screen(page,home,locked=paused && home==null) {
-        Awareness(p,road,resumed,page==Page.VOICE,view) { status,valid,direction,traffic,now,loading,online ->
+        Awareness(p,road,resumed,steady,page==Page.VOICE,view) { status,valid,direction,traffic,now,loading,online ->
             when {
                 paused && page==Page.HOME && view!=null && p.moving && p.mount!=Mount.UNSTEADY ->
                     PassiveSummary(view,traffic,loading,now,online)
                 paused -> RoadStatus(Notice.PAUSED,p)
+                page==Page.SIMULATION -> SimulationPanel(steady)
                 page==Page.ROADS -> {
                     if(preview!=null) {
                         RoadStatus(status,p,traffic,now,loading,preview)
@@ -116,6 +117,8 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
                                 LineItem("Voice alerts","Muted","voice"){go(Page.VOICE)}
                                 Rule()
                                 LineItem("Road reports","Private","report"){go(Page.REPORT)}
+                                Rule()
+                                LineItem("Parked simulation","NH 65","map"){go(Page.SIMULATION)}
                             }
                         }
                     }
@@ -147,7 +150,7 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
                     }
                     Text("Rear frame · "+p.detail.label,style=Section)
                     Hint("Camera checks expire after 30 seconds. Location fixes expire after 15 seconds.")
-                    p.analysisMicros?.let { Hint("Frame analysis · $it µs") }
+                    p.analysisMicros?.let { Hint("Frame analysis · $it µs · Initial thermal status "+p.cameraStartHeat.label()) }
                     Hint("Visibility unknown. A dark or obstructed lens can hide detail. Mount unverified. Braking detection is off.")
                     if(p.location==Band.DENIED || p.location==Band.WEAK)
                         Action("Allow precise location",secondary=true,click=location)

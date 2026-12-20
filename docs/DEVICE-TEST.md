@@ -1,6 +1,6 @@
 # Android 16 parked verification · 20 December 2026
 
-One physical phone ran the paired debug build of QueueWatch 0.3. USB provided installation and test control. The app used its existing camera and location grants. No car host was attached. No images, coordinates, raw motion vectors or device identifiers are included in this record.
+One physical phone ran the paired debug build of QueueWatch 0.3 from revision bb76c59. USB provided installation and test control. The app used its existing camera and location grants. No car host was attached. No images, coordinates, raw motion vectors or device identifiers are included in this record.
 
 ## Direct traffic follow-up · 20 December 2026
 
@@ -49,4 +49,4 @@ Separately, the Android JVM filter agreed with dashboard calculations for counts
 
 ## National build 0.4 · 20 December 2026
 
-The phone was disconnected for this revision. The [national grid and police-feed results](INDIA.md) were collected on the development computer. The APK has not been installed or exercised on a phone. The previous NH 44 screenshot and GPS rejection belong to the preceding build. [Phone verification checklist](FINAL-TASKS.md).
+Installed in place on the paired phone. [Stationary checks](INDIA.md) covered both indexes, denied location, refresh, offline restart and one Amazon Location route. The [synthetic integration run](PARKED-INTEGRATION.md) covered speech, disconnection and frame timing. The video uses an earlier NH 44 preview. No moving-road accuracy is claimed.

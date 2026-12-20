@@ -8,7 +8,9 @@ Two buses slow near the same signal in winter fog. Is a queue forming? QueueWatc
 
 **[India road explorer](https://bavanvrmk.github.io/QueueWatch/india.html)** · [Live data and test results](docs/INDIA.md) · [Submission](docs/SUBMISSION.md) · [Final tasks](docs/FINAL-TASKS.md)
 
-Android searches 1,330 road labels offline. The browser can check seven city police feeds and five live bus corridors. Amazon Location adds on-demand car-route estimates. An empty feed cannot establish a clear road. The national build awaits physical phone testing.
+Android searches 1,330 road labels offline. The browser can check seven city police feeds and five live bus corridors. Amazon Location adds on-demand car-route estimates. An empty feed cannot establish a clear road. [Stationary checks](docs/DEVICE-TEST.md) passed. Moving-road accuracy remains unverified.
+
+**[Try the parked simulation](docs/PARKED-INTEGRATION.md)** · With Node 22+, run `npm ci --ignore-scripts` and `npm run demo:lab`. The six synthetic vehicles are isolated from live observations. [State audit](docs/STATE-AUDIT.md) · [Field protocol](docs/PROTOCOL.md)
 
 **Today** · A [native Android phone check](android/README.md) with [private road reports](docs/ROAD-EVENTS.md), highway dashboard, opt-in browser check for location and motion, and a [completed AWS Mumbai pilot](docs/AWS-PILOT.md). The public site uses direct feeds.
 

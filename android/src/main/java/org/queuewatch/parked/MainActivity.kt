@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 val home = { page = Page.HOME }
                 BackHandler(page != Page.HOME && page != Page.REPORT, onBack = home)
                 if (page == Page.REPORT) Reports(profile, road, steady, planner, home)
-                else Dashboard(page,profile,roads,offlineRoad, resumed,
+                else Dashboard(page,profile,roads,offlineRoad, resumed, steady,
                     { request.launch(arrayOf(ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION)) },
                     { request.launch(arrayOf(CAMERA)) },
                     {

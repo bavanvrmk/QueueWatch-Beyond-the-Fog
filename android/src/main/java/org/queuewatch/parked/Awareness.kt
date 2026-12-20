@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @Composable
-fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, voicePage: Boolean, view:TrafficView?,
+fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, steady:Boolean, voicePage: Boolean, view:TrafficView?,
               body: @Composable (Notice, Boolean, Int?, Traffic?, Long, Boolean, Boolean) -> Unit) {
     val context = LocalContext.current
     var audio by remember { mutableStateOf("Muted") }
@@ -40,8 +40,8 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, voicePage: Boole
         onDispose { lifecycle?.removeObserver(observer); speaker.close() }
     }
     val parked = resumed && p.mount != Mount.UNSTEADY && p.mode != Mode.PAUSED && !p.moving
-    LaunchedEffect(parked,voicePage) {
-        if (!parked || !voicePage) { enabled = false; confirmed = false; speaker.mute() }
+    LaunchedEffect(steady,parked,voicePage) {
+        if (!steady || !parked || !voicePage) { enabled = false; confirmed = false; speaker.mute() }
     }
     LaunchedEffect(resumed) {
         val network = context.getSystemService(ConnectivityManager::class.java)
@@ -75,11 +75,16 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, voicePage: Boole
     // Manual previews never affect speech or private reports.
     val traffic=current?.takeIf { view?.fix?.dir!=null }
     val value=notice(!parked,online,traffic,p.highway?.dir,now)
-    LaunchedEffect(voicePage,value,enabled,tamil,parked,traffic,speaker.ready) {
-        if (!enabled || !parked || !voicePage) { if (speaker.ready) speaker.mute() }
+    LaunchedEffect(steady,voicePage,value,enabled,tamil,parked,traffic,speaker.ready) {
+        if (!steady || !enabled || !parked || !voicePage) { if (speaker.ready) speaker.mute() }
         else {
             val life = if (value == Notice.POSSIBLE) (traffic?.expiry ?: 0L)*1000-System.currentTimeMillis() else 8000L
-            speaker.offer(value,tamil,life)
+            val retry = speaker.offer(value,tamil,life)
+            if (retry > 0 && retry < life) {
+                delay(retry)
+                val remaining = (traffic?.expiry ?: 0L)*1000-System.currentTimeMillis()
+                if (remaining > 0 && enabled && confirmed) speaker.offer(value,tamil,remaining)
+            }
         }
     }
 
@@ -92,7 +97,8 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, voicePage: Boole
                 Hint(audio)
             }
         }
-        if (!confirmed) {
+        if (!steady) Hint("Speech paused until the phone is steady and temperature is normal.")
+        else if (!confirmed) {
             Hint("Use only while parked. Leaving this screen mutes speech.")
             Action("I am parked · set up voice") { confirmed=true }
         } else {

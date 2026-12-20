@@ -1,6 +1,6 @@
 # Beyond the Fog · parked demonstration
 
-The local captioned film runs 112 seconds. It uses a fresh public feed capture, a browser permission denial, the recorded NH 65 slowdown in a controlled local envelope, a deliberate browser outage and the earlier AWS deployment record. It also shows the offline India network, a previous Android 16 NH 44 preview, a real Amazon Location departure estimate and the seven-city police feed test. The latest APK awaits handset verification. Do not stage hazards.
+The local captioned film runs 112 seconds. It uses a fresh public feed capture, a browser permission denial, the recorded NH 65 slowdown in a controlled local envelope, a deliberate browser outage and the earlier AWS deployment record. It also shows the offline India network, a previous Android 16 NH 44 preview, a real Amazon Location departure estimate and the seven-city police feed test. The [latest phone checks](PARKED-INTEGRATION.md) were completed after filming. Do not stage hazards.
 
 ## India coverage
 

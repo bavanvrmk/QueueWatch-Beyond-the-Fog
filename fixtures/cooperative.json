@@ -1,0 +1,243 @@
+[
+  {
+    "name": "forward",
+    "now": 1790000000000,
+    "records": [
+      {
+        "vehicleId": "sim-001",
+        "latitude": 17.49564376484264,
+        "longitude": 78.35756138811668,
+        "heading": 254.34319844531944,
+        "speedKmh": 60,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-002",
+        "latitude": 17.495262720107178,
+        "longitude": 78.35620468749458,
+        "heading": 253.66593419487697,
+        "speedKmh": 40,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-003",
+        "latitude": 17.495883635031095,
+        "longitude": 78.35847003452321,
+        "heading": 252.52398644729357,
+        "speedKmh": 90,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-004",
+        "latitude": 17.494892296219533,
+        "longitude": 78.35484464319781,
+        "heading": 74.24906685359355,
+        "speedKmh": 70,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-005",
+        "latitude": 17.494649828520092,
+        "longitude": 78.35393660846692,
+        "heading": 254.80541796004061,
+        "speedKmh": 80,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-006",
+        "latitude": 17.49622524454786,
+        "longitude": 78.3598377893284,
+        "heading": 256.1412135344591,
+        "speedKmh": 30,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      }
+    ],
+    "expected": [
+      {
+        "vehicleId": "sim-002",
+        "relation": "ahead",
+        "distanceMeters": 150,
+        "closingSpeedKmh": 20,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-003",
+        "relation": "behind",
+        "distanceMeters": 100,
+        "closingSpeedKmh": 30,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-004",
+        "relation": "oncoming",
+        "distanceMeters": 300,
+        "closingSpeedKmh": 130,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-005",
+        "relation": "ahead",
+        "distanceMeters": 400,
+        "closingSpeedKmh": -20,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-006",
+        "relation": "behind",
+        "distanceMeters": 250,
+        "closingSpeedKmh": -30,
+        "expiresAt": 1790000002000
+      }
+    ]
+  },
+  {
+    "name": "reverse",
+    "now": 1790000000000,
+    "records": [
+      {
+        "vehicleId": "sim-001",
+        "latitude": 17.49564376484264,
+        "longitude": 78.35756138811668,
+        "heading": 74.34319844531944,
+        "speedKmh": 60,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-002",
+        "latitude": 17.496011018146447,
+        "longitude": 78.35892207216378,
+        "heading": 75.22931200707859,
+        "speedKmh": 40,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-003",
+        "latitude": 17.49538605016528,
+        "longitude": 78.35665807654418,
+        "heading": 74.34188224687773,
+        "speedKmh": 90,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-004",
+        "latitude": 17.496332196926076,
+        "longitude": 78.36029573655159,
+        "heading": 256.52253364603195,
+        "speedKmh": 70,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-005",
+        "latitude": 17.496552076855604,
+        "longitude": 78.36120929443773,
+        "heading": 80.74314546060356,
+        "speedKmh": 80,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-006",
+        "latitude": 17.495012481213248,
+        "longitude": 78.35529897021213,
+        "heading": 74.51662735501236,
+        "speedKmh": 30,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      }
+    ],
+    "expected": [
+      {
+        "vehicleId": "sim-002",
+        "relation": "ahead",
+        "distanceMeters": 150,
+        "closingSpeedKmh": 20,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-003",
+        "relation": "behind",
+        "distanceMeters": 100,
+        "closingSpeedKmh": 30,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-004",
+        "relation": "oncoming",
+        "distanceMeters": 300,
+        "closingSpeedKmh": 130,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-005",
+        "relation": "ahead",
+        "distanceMeters": 400,
+        "closingSpeedKmh": -20,
+        "expiresAt": 1790000002000
+      },
+      {
+        "vehicleId": "sim-006",
+        "relation": "behind",
+        "distanceMeters": 250,
+        "closingSpeedKmh": -30,
+        "expiresAt": 1790000002000
+      }
+    ]
+  },
+  {
+    "name": "expired",
+    "now": 1790000002000,
+    "records": [
+      {
+        "vehicleId": "sim-001",
+        "latitude": 17.49564376484264,
+        "longitude": 78.35756138811668,
+        "heading": 254.34319844531944,
+        "speedKmh": 60,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      },
+      {
+        "vehicleId": "sim-002",
+        "latitude": 17.495262720107178,
+        "longitude": 78.35620468749458,
+        "heading": 253.66593419487697,
+        "speedKmh": 40,
+        "accuracyMeters": 5,
+        "timestamp": 1790000000000,
+        "simulated": true
+      }
+    ],
+    "expected": [
+      {
+        "vehicleId": "sim-002",
+        "relation": "unknown",
+        "distanceMeters": null,
+        "closingSpeedKmh": null,
+        "expiresAt": null
+      }
+    ]
+  }
+]

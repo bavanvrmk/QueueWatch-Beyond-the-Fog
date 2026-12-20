@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
 enum class Page(val title: String) {
-    HOME("QueueWatch"), ROADS("Live corridors"), PHONE("Phone check"), MAP("Offline road"), VOICE("Voice alerts"), REPORT("Road reports")
+    HOME("QueueWatch"), ROADS("Live corridors"), SIMULATION("Simulation"), PHONE("Phone check"), MAP("Offline road"), VOICE("Voice alerts"), REPORT("Road reports")
 }
 enum class WidthClass { COMPACT, MEDIUM, EXPANDED }
 fun widthClass(width: Int) = when {

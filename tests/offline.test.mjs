@@ -60,3 +60,60 @@ test('pinned static NH 65 survives cold start, corruption and failed update', as
   now = fix.at;
   assert.equal(await open().lookup(fix), null);
 });
+
+test('an opposing return leg inside the accuracy margin blocks offline direction', async () => {
+  const at = Date.parse(data.validFrom) + 1000;
+  const line = [
+    [0, 0],
+    [0.01, 0],
+    [0.01, 0.0002],
+    [0, 0.0002],
+  ];
+  const body = JSON.stringify({
+    ...data,
+    xy: line,
+    bends: [{ m: 100 }, { m: 300 }],
+    signalAreas: [
+      { start: 50, end: 80 },
+      { start: 220, end: 260 },
+    ],
+  });
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+  const road = offlineRoad(
+    { ...manifest, sha256: Buffer.from(digest).toString('hex') },
+    { getItem: () => body },
+    () => at,
+  );
+  const fix = {
+    point: [0.005, 0],
+    bearing: 270,
+    bearingAccuracy: 1,
+    accuracy: 3,
+    at,
+    ambiguous: false,
+  };
+  assert.equal(await road.lookup(fix), null);
+  const match = await road.lookup({ ...fix, accuracy: 1 });
+  assert.deepEqual(
+    match.bends.map((b) => b.m),
+    [300, 100],
+  );
+  assert.deepEqual(
+    match.signalAreas.map((a) => a.start),
+    [220, 50],
+  );
+});
+
+test('NH 65 pack agrees with the partial control audit and excludes bus stops', () => {
+  const audit = JSON.parse(readFileSync('docs/CONTROL-AUDIT.json', 'utf8')).find(
+    (entry) => entry.id === data.id,
+  );
+  assert.equal(data.controlsAsOf, audit.asOf);
+  assert.deepEqual([data.reverse, data.forward], audit.axis);
+  assert.equal(data.length, audit.length);
+  assert.deepEqual(data.signalAreas, audit.signalAreas);
+  assert.equal(audit.direction, 'unknown');
+  assert.ok(audit.stops > 0);
+  assert.deepEqual(data.restAreas, []);
+  assert.deepEqual(data.exits, []);
+});

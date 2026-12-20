@@ -16,6 +16,10 @@
     "test": "node --test tests/*.test.mjs",
     "watch": "node tools/watch.mjs",
     "demo": "node tools/live.mjs",
+    "demo:lab": "node tools/parked-lab.mjs",
+    "test:lab": "node tools/check-parked-lab.mjs",
+    "demo:local": "node tools/demo-local.mjs",
+    "demo:template": "node tools/build-demo.mjs",
     "test:ui": "node tools/check-ui.mjs",
     "test:operator": "node tools/check-operator.mjs",
     "check": "npm test && npm run build",
@@ -27,6 +31,7 @@
     "@aws-lambda-powertools/metrics": "2.37.0"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
     "playwright-core": "1.66.1",
     "prettier": "3.10.3"
   },

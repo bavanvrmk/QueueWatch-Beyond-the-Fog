@@ -71,4 +71,21 @@ class HighwayTest {
         assertNull(w.summary(160,v))
         assertNull(BusWindow(41,100,emptyList()).summary(102,v))
     }
+
+    @Test fun bothDirectionsStopAtTheSectionBoundaryEvenInPreview() {
+        for (r in roads) for (dir in listOf(-1, 1)) {
+            val end = if (dir == 1) r.axis.length else 0.0
+            val near = HighwayFix(r, end - dir * 100.0, 5.0, dir)
+            val moving = TrafficView(r, dir, near)
+            val preview = TrafficView(r, dir, null)
+            assertEquals(100.0, moving.aheadMetres, 0.001)
+            for (view in listOf(moving, preview)) {
+                assertTrue(view.includes(end, dir))
+                assertFalse(view.includes(end, -dir))
+                assertFalse(view.includes(end + dir, dir))
+                assertFalse(view.includes(Double.NaN, dir))
+            }
+            assertFalse(TrafficView(r, dir, near.copy(metres = end)).includes(end, dir))
+        }
+    }
 }

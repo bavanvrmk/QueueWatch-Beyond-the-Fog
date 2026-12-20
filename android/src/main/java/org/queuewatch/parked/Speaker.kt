@@ -19,7 +19,8 @@ class Speaker(context: Context, private val status: (String)->Unit) {
         },handler).build()
     private var gate = SpeechGate()
     private var generation = 0
-    private var active = false
+    internal var active = false
+        private set
     var ready by androidx.compose.runtime.mutableStateOf(false)
         private set
     private var closed = false
@@ -44,6 +45,7 @@ class Speaker(context: Context, private val status: (String)->Unit) {
     private fun finish(id: String, failed: Boolean) {
         handler.post {
             if (!closed && id == generation.toString()) {
+                if (BuildConfig.DEBUG && !failed) android.util.Log.d("QWVoice","completed")
                 stop()
                 if (failed) status("Speech unavailable")
             }
@@ -53,6 +55,7 @@ class Speaker(context: Context, private val status: (String)->Unit) {
         generation++
         selected = null
         if (active) {
+            if (BuildConfig.DEBUG) android.util.Log.d("QWVoice","stopped")
             active = false
             tts?.stop()
             audio.abandonAudioFocusRequest(request)
@@ -60,12 +63,14 @@ class Speaker(context: Context, private val status: (String)->Unit) {
     }
     fun mute() { stop(); gate = SpeechGate(); status("Muted") }
     fun close() { closed = true; stop(); tts?.shutdown(); tts = null }
-    fun offer(value: Notice, tamil: Boolean, lifetime: Long) {
-        if (selected == value && lifetime > 0) return
+    fun offer(value: Notice, tamil: Boolean, lifetime: Long): Long {
+        if (selected == value && lifetime > 0) return 0L
         stop()
-        selected = value
-        val engine = tts ?: return
-        if (!ready || lifetime <= 0) { selected = null; return }
+        val now = SystemClock.elapsedRealtime()
+        val wait = gate.retryDelay(value, now)
+        if (wait > 0) return wait
+        val engine = tts ?: return 0L
+        if (!ready || lifetime <= 0) { selected = null; return 0L }
         val language = if (tamil) "ta" else "en"
         val voice = engine.voices?.firstOrNull {
             it.locale.language == language && !it.isNetworkConnectionRequired &&
@@ -73,20 +78,20 @@ class Speaker(context: Context, private val status: (String)->Unit) {
         }
         if (voice == null || engine.setVoice(voice) != TextToSpeech.SUCCESS) {
             status("Offline voice unavailable · $language")
-            return
+            return 0L
         }
-        val now = SystemClock.elapsedRealtime()
         if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             status("Audio focus unavailable")
-            return
+            return 0L
         }
         active = true
         if (!gate.accept(value,now,now+lifetime,false,true)) {
             active = false
             audio.abandonAudioFocusRequest(request)
             if (value == Notice.POSSIBLE) selected = null
-            return
+            return 0L
         }
+        selected = value
         val id = generation
         status("Offline speech · $language")
         val phrase = if (tamil) value.tamil else value.english
@@ -95,5 +100,6 @@ class Speaker(context: Context, private val status: (String)->Unit) {
             status("Speech unavailable")
         }
         handler.postDelayed({ if (id == generation) stop() }, minOf(lifetime,8000L))
+        return 0L
     }
 }

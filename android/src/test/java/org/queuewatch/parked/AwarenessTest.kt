@@ -43,3 +43,24 @@ class AwarenessTest {
         assertTrue(gate.accept(Notice.POSSIBLE,16000,20000,false,true))
     }
 }
+
+class ParkedRegressionTest {
+    @Test fun motionInvalidatesTheEntireSingleFrameCheck() {
+        val guard = FrameGuard()
+        assertEquals(Detail.UNKNOWN, guard.read(Detail.TEXTURE, Band.READY, Band.STALE))
+        guard.invalidate()
+        repeat(2) { assertEquals(Detail.MOTION, guard.read(Detail.TEXTURE, Band.READY, Band.READY)) }
+        guard.reset()
+        assertEquals(Detail.TEXTURE, guard.read(Detail.TEXTURE, Band.READY, Band.READY))
+    }
+
+    @Test fun restorationMustWaitAndStillHaveFreshEvidence() {
+        val gate = SpeechGate()
+        assertTrue(gate.accept(Notice.OFFLINE, 100, 8000, false, true))
+        assertEquals(14000L, gate.retryDelay(Notice.POSSIBLE, 1100))
+        assertEquals(0L, gate.retryDelay(Notice.MISSING, 1100))
+        assertFalse(gate.accept(Notice.POSSIBLE, 15100, 15000, false, true))
+        assertTrue(gate.accept(Notice.POSSIBLE, 15100, 16000, false, true))
+        assertTrue(gate.accept(Notice.EXPIRED, 16000, 24000, false, true))
+    }
+}

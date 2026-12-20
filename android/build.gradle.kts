@@ -17,6 +17,7 @@ android {
         buildConfigField("String", "REVIEW_API", "\"$reviewApi\"")
     }
     sourceSets["main"].assets.srcDir("../docs/offline")
+    sourceSets["main"].assets.srcDir("../fixtures")
     androidResources { noCompress += "qwr" }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -29,8 +30,15 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3:1.3.2")
-    if (providers.gradleProperty("livePolice").isPresent) testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20250517")
     testImplementation("junit:junit:4.13.2")
+}
+
+tasks.withType<Test>().configureEach {
+    if (providers.gradleProperty("labTest").isPresent) {
+        systemProperty("labTest","true")
+        outputs.upToDateWhen { false }
+    }
 }
 
 kotlin {

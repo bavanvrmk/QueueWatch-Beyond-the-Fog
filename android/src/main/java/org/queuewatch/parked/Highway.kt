@@ -158,7 +158,7 @@ data class TrafficView(val road:Road,val dir:Int,val fix:HighwayFix?) {
         if(dir==1) road.axis.length-fix.metres else fix.metres)
     val margin=(fix?.uncertainty ?: 0.0)+20.0
     fun includes(metres:Double,heading:Int):Boolean {
-        if(dir!=heading) return false
+        if(dir!=heading || metres !in 0.0..road.axis.length) return false
         if(fix==null) return true
         val distance=(metres-fix.metres)*dir
         return distance>margin && distance<=aheadMetres

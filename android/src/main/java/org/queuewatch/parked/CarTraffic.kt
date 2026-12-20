@@ -67,6 +67,15 @@ internal fun fetchCars(provider:Provider,key:String,road:Road,slice:RouteSlice):
             val best=s.getInt("BestCaseDuration")
             require(distance>0 && time>=best && best>0)
             val km="%.1f km".format(Locale.ROOT,distance/1000.0)
+            if(BuildConfig.DEBUG && abs(slice.end-slice.start)==axis.length) {
+                val points=legs.getJSONObject(0).optJSONObject("Geometry")?.optJSONArray("LineString")
+                val total=points?.length() ?: 0
+                val near=(0 until total).count { i ->
+                    val p=points?.optJSONArray(i)
+                    p!=null && axis.project(p.optDouble(0),p.optDouble(1),100.0)!=null
+                }
+                android.util.Log.d("QWRoute","mappedM=${axis.length.roundToInt()} routeM=$distance within100m=$near/$total")
+            }
             return CarReading(duration(time)+" · "+km,
                 "Best case "+duration(best)+" · "+leg.getJSONArray("Incidents").length()+
                 " incidents returned. Estimated car route between points. It may take another road.",started)

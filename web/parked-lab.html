@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NH 65 simulation · QueueWatch</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101817;
+      color: #f2f5f2;
+      font: 16px/1.5 system-ui;
+      font-variant-numeric: tabular-nums;
+    }
+    header,
+    main {
+      max-width: 1160px;
+      margin: auto;
+      padding: 18px 4%;
+    }
+    header,
+    .bar,
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: #101817;
+      border-bottom: 1px solid #344440;
+      z-index: 2;
+    }
+    strong {
+      font-size: 20px;
+    }
+    header span,
+    #state {
+      font-weight: 600;
+      color: #97ebcd;
+    }
+    header span {
+      font: 700 12px monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    h1 {
+      font-size: clamp(27px, 4vw, 42px);
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+      margin: 10px 0;
+    }
+    p {
+      color: #aec2bb;
+      margin: 10px 0 22px;
+    }
+    button,
+    select {
+      background: #1e2b29;
+      border: 1px solid #49615a;
+      color: inherit;
+      padding: 10px 16px;
+      min-height: 48px;
+      border-radius: 9px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #ebbe77;
+    }
+    #play {
+      background: #97ebcd;
+      color: #09271f;
+      font-weight: bold;
+      min-width: 110px;
+    }
+    button[aria-pressed='true'] {
+      border-color: #97ebcd;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+    .panel {
+      border: 1px solid #354741;
+      background: #182321;
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 18px;
+      min-width: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 374px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th,
+    td {
+      padding: 15px 3px;
+      border-bottom: 1px solid #354741;
+      text-align: right;
+    }
+    th {
+      font-size: 13px;
+      color: #acc5ba;
+      font-weight: 500;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    td small {
+      display: block;
+      color: #99b2a9;
+    }
+    .actions {
+      justify-content: flex-start;
+    }
+    output {
+      font: 600 16px monospace;
+      color: #b8d0c8;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .panel {
+        padding: 12px;
+      }
+      canvas {
+        height: 272px;
+      }
+      table {
+        font-size: 14px;
+      }
+      button,
+      select {
+        padding: 9px 12px;
+      }
+      header {
+        gap: 2px;
+      }
+      header span {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <header><strong>QueueWatch</strong><span id="badge">Simulation · Local replay</span></header>
+  <main>
+    <div class="bar">
+      <h1>NH 65 vehicle replay</h1>
+      <select id="source" aria-label="Simulation source">
+        <option value="fixture">Local replay</option>
+        <option value="api">%%SOURCE%%</option>
+      </select>
+    </div>
+    <p>Hydernagar toward Patancheru · Synthetic vehicles only · Parked use</p>
+    <div class="actions">
+      <button id="play">Play</button><button id="reset">Reset</button
+      ><button id="fog" aria-pressed="false">Fog off</button><output id="time">0.0 s</output>
+    </div>
+    <div class="grid">
+      <section class="panel">
+        <div class="bar"><b>Relative position</b><small>Observer 001</small></div>
+        <canvas
+          aria-label="Schematic road with numbered simulated vehicles, listed in the table"
+        ></canvas>
+      </section>
+      <section class="panel">
+        <div class="bar"><b>Vehicle readings</b><span id="state" role="status">Ready</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Peer</th>
+              <th>Gap</th>
+              <th>Closing speed</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>Positive values mean the gap is shrinking. A dash means the relation is unknown.</p>
+      </section>
+    </div>
+    <p>
+      The fog control changes only the drawing. Nothing here measures visibility or issues warnings.
+    </p>
+  </main>
+  <script type="module" src="/lab.js"></script>
+</html>

@@ -15,3 +15,51 @@ Match within the same window, same road and direction, at most 120 seconds apart
 ## Reporting
 
 Score one reference per road, direction and window. Count missed labelled queues including detector abstentions where comparisons exist. Report false alarms over explicit negatives, recall over confirmed positives and precision over labelled candidates. Report signed delay from independently recorded onset only for matched positives. Empty denominators remain unverified. Never generalize from an isolated case. Local tests of device denial, loss of connectivity, missing voices and stale events establish software behavior only. Device latency, thermal impact, camera confounders and live contribution handling require separate parked tests.
+
+## Scoring handoff for #30
+
+Keep private inputs out of Git. Run `node tools/score.mjs observations.ndjson reviews.json calibration.json` on the three reviewed inputs described in [FIELD.md](FIELD.md). Use Unix seconds. Record one context per reference using `routine-stop`, `signal`, `queue`, `spillback`, `opposing` or `other`. Older records without context appear under `unspecified`. An independent reviewer must verify source authenticity, the negative observation area and the evaluation split before scoring.
+
+The first observation of each corridor, direction and GPS header takes precedence, including in calibration. A repeat crossing a window boundary cannot create a new vote. Calibration windows with references appear under excludedCalibration. In scored windows a withheld candidate counts as an abstention when no eligible comparison near the reference reported ordinary monitoring. Abstentions overlap misses or true negatives. The delaySeconds array preserves signed onset differences. An empty array supplies no latency estimate.
+
+No paired independent references and eligible evaluation runs were available for this revision. Precision, recall, false alarm rate, abstentions and delay remain unverified. Historical counts in FIELD.md and the cooperative simulation do not fill these denominators.
+
+## Passenger field record for #27
+
+[Stationary checks](DEVICE-TEST.md) passed. Passenger observations are pending. Confirm the section against the [state audit](STATE-AUDIT.md) and [corridor endpoints](DATA.md) before using it. Keep live warnings disabled. Use only a passenger or independent observer on an ordinary journey. No driver interaction, staged incidents or deliberate outages. Skip conditions that cannot be observed independently. Keep the #35 demo separate.
+
+### First field run
+
+1. Start with the mapped NH 44 Kompally approach to Medchal or NH 65 Hydernagar to Patancheru. Record the two directions separately. Choose a normal journey without deliberately seeking fog or congestion.
+2. While parked, have the passenger check precise location and position the device securely. Leave the app on Home with voice muted and sharing off. A manual preview cannot establish GPS accuracy.
+3. The passenger compares the passive destination and remaining range against independently observed road signs. The moving summary has no controls. Mark a paused or missing display as an abstention when the road is independently known. Keep uncertain cases separate. Do not infer details about raw fixes or individual buses from an aggregate speed.
+4. Observe a natural road transition or coverage boundary if available. On indexed roads outside the five corridors expect no bus speeds. Do not interrupt connectivity in transit. Record expiry only if the evidence age can be independently checked.
+5. Finish the tally while parked. A wrong direction or retained old road requires investigation. Even a perfect trip supplies no independent queue labels for #30.
+
+Use a separate aggregate sheet for each reviewed highway and direction. Record counts only, with no coordinates, traces, images, times or participant identifiers. A dash means untested. Count a withheld match as correct where the expected outcome explicitly requires withholding.
+
+| Check | Expected result | Correct | Incorrect | Unexpected abstention | Unverifiable |
+|---|---|---:|---:|---:|---:|
+| Distinct fixes | Repeats alone cannot confirm the road | — | — | — | — |
+| Road and direction | Match independent road signs and travel direction | — | — | — | — |
+| Competing carriageways | Withhold uncertain direction | — | — | — | — |
+| Road change | Clear old road before confirming another | — | — | — | — |
+| Traffic ahead | Exclude opposing and behind traffic | — | — | — | — |
+| Section end | Do not include observations beyond the section | — | — | — | — |
+| Expiry | Discard old fixes and expired traffic | — | — | — | — |
+
+The JVM HighwayTest and IndiaGridTest suites exercise software behavior on bundled geometry. They do not establish field accuracy.
+
+## Independent source review for #30
+
+The [archived field summary](FIELD.json) has one monitored window and one unlabelled window. These are the same window. The [two sessions](FIELD.md) on 19 December 2026 are development evidence. No independent evaluation run paired with an eligible review was available. False alarms, misses, abstentions and onset latency are therefore unverified. The absence of scored errors in the archive cannot establish accuracy.
+
+| Public source reviewed | Decision for this evaluation |
+|---|---|
+| [Delhi Traffic Density Dataset](https://delhi-trafficdensity-dataset.github.io/) | Intersection density and stopped-vehicle measures from 2020 cannot be paired with the recorded runs. Density alone does not identify routine dwell or an explicit queue absence. |
+| [IIT Roorkee Indian Traffic Dataset](https://github.com/teg-iitr/ITD-Indian-traffic-dataset) | Vehicle object annotations do not establish the timestamped queue, signal phase, routine stop and negative references needed here. |
+| [TGSRTC open data](https://www.tgsrtc.telangana.gov.in/open-data) | Scheduled stops and routes can contextualise a corridor. They cannot independently confirm the presence or absence of a queue during a particular observation. |
+
+For the next evaluation, reserve new windows before reviewing results. Pair the original detector NDJSON with separately reviewed references and calibration exclusions as described above. A syntactically valid URL does not verify the authority, content or independence of a review. Malformed candidate spans cannot establish a match. The collector rounds the span end up to the next ten metres.
+
+The synthetic rehearsal in tests/validation.test.mjs deliberately includes a missed spillback, an explicit negative at a routine stop, a signal false alarm and a matched queue with known onset. It checks the scorer only. Never report these counts as field performance.

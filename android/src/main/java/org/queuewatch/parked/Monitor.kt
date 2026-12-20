@@ -26,6 +26,16 @@ class Monitor(private val c: ComponentActivity, roads: List<Road>, private val p
         }.getOrNull()
     }
     private val match=RoadMatch(roads,grids.map { it::near })
+    init {
+        // Public map vertices only. This separate matcher never supplies phone readings.
+        if(BuildConfig.DEBUG && grids.size==2) {
+            val check=RoadMatch(emptyList(),grids.map { it::near })
+            for(stamp in listOf(1000L,2000L)) check.update(92.921006,26.014972,3f,stamp,stamp)
+            val maps=check.position(2000)?.road?.highway=="NH 27" &&
+                grids[1].near(76.824610,34.299440).any { it.highway=="NH 1" }
+            android.util.Log.d("QWMap","bothMaps=$maps indexedReportBlocked=${check.current(2000)==null}")
+        }
+    }
     private var steadySince = 0L
     private val handler = Handler(Looper.getMainLooper())
     private val sensors = c.getSystemService(SensorManager::class.java)
@@ -45,6 +55,8 @@ class Monitor(private val c: ComponentActivity, roads: List<Road>, private val p
     private var epoch = 0
     private var locationListener: LocationListener? = null
     private var access = Band.UNTESTED
+    private var cameraStartHeat = Band.UNTESTED
+    private val frameGuard = FrameGuard()
     private var cameraPermission = false
 
     private fun granted(permission: String) = c.checkSelfPermission(permission) == PERMISSION_GRANTED
@@ -65,8 +77,10 @@ class Monitor(private val c: ComponentActivity, roads: List<Road>, private val p
         val quality = if (!magnitude.isFinite() || e.accuracy <= SensorManager.SENSOR_STATUS_UNRELIABLE)
             Band.WEAK else Band.READY
         val linear = e.sensor.type == Sensor.TYPE_ACCELEROMETER
-        if (if (linear) abs(magnitude - SensorManager.GRAVITY_EARTH) > 1.5f else magnitude > 0.25f)
+        if (if (linear) abs(magnitude - SensorManager.GRAVITY_EARTH) > 1.5f else magnitude > 0.25f) {
             motionUntil = t + 3000
+            frameGuard.invalidate()
+        }
         if (linear) accel = Reading(quality, t) else gyro = Reading(quality, t)
     }
 
@@ -171,13 +185,19 @@ class Monitor(private val c: ComponentActivity, roads: List<Road>, private val p
             val available = c.packageManager.hasSystemFeature(FEATURE_CAMERA_ANY)
             val allowed = available && granted(CAMERA)
             if (allowed != cameraPermission) {
-                if (allowed) camera.start() else camera.stop()
+                if (allowed) {
+                    cameraStartHeat = heat
+                    frameGuard.reset()
+                    camera.start()
+                } else camera.stop()
                 cameraPermission = allowed
             }
             val now = elapsedRealtime()
             fun sample(r: Reading, ttl: Long) =
                 if (r.band == Band.CHECKING && now - startTime > ttl) Band.NO_SAMPLE else r.at(now, ttl)
+            if (moving || now < motionUntil) frameGuard.invalidate()
             val profile = Profile(
+                cameraStartHeat = if(allowed) cameraStartHeat else Band.UNTESTED,
                 location = sample(position, LOCATION_TTL_MS),
                 locationAge = position.ageSeconds(now, LOCATION_TTL_MS),
                 cameraAge = if (allowed) camera.result.ageSeconds(now, CAMERA_TTL_MS) else null,
@@ -192,8 +212,7 @@ class Monitor(private val c: ComponentActivity, roads: List<Road>, private val p
                     "One or more India road maps could not be loaded." else match.hint(now),
                 detail = when {
                     !allowed || camera.result.at(now, CAMERA_TTL_MS) != Band.READY -> Detail.UNKNOWN
-                    now < motionUntil -> Detail.MOTION
-                    else -> camera.detail
+                    else -> frameGuard.read(camera.detail, sample(accel, 2000), sample(gyro, 2000))
                 },
                 analysisMicros = camera.analysisMicros?.takeIf { allowed && camera.result.at(now, CAMERA_TTL_MS) == Band.READY },
                 acceleration = sample(accel, 2000),

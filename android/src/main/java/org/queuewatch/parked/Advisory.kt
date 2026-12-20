@@ -28,10 +28,15 @@ fun notice(paused: Boolean, connected: Boolean, traffic: Traffic?, direction: In
 class SpeechGate {
     private var previous: Notice? = null
     private var last = Long.MIN_VALUE
+    fun retryDelay(value: Notice, now: Long): Long =
+        if (value == Notice.POSSIBLE && previous != null && previous != value)
+            (15000L - (now-last)).coerceAtLeast(0L)
+        else 0L
+
     fun accept(value: Notice, now: Long, expires: Long, muted: Boolean, focus: Boolean): Boolean {
         if (muted || !focus || expires <= now || previous == value) return false
         // Never suppress a loss of evidence behind a recent positive cue.
-        if (value == Notice.POSSIBLE && previous != null && now-last < 15000) return false
+        if (retryDelay(value, now) > 0) return false
         previous = value
         last = now
         return true
