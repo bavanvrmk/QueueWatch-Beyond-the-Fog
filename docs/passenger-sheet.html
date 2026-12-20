@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>QueueWatch passenger record</title>
+<style>
+body{font:16px/1.45 system-ui,sans-serif;max-width:780px;margin:3% auto;padding:14px;color:#191919}
+h1{font-size:26px;margin:0}p{margin:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid #777;padding:9px}th:first-child{text-align:left;width:48%}
+td{width:13%}small{display:block;font-weight:400;font-size:13px}
+@media(max-width:540px){th,td{padding:4px}th{font-size:12px}}
+@media print{body{margin:0;padding:0}tr{break-inside:avoid}}
+</style>
+<h1>QueueWatch · Passenger record</h1>
+<p><strong>Passenger or independent observer only.</strong> Print one copy per highway and direction. Use an ordinary trip. Leave the driver and device settings alone. Never stage a hazard or outage.</p>
+<p>Highway ____________________ &nbsp; Direction toward ____________________</p>
+<p>After parking, enter counts for each observed row. Use zero for categories with no occurrences in a reviewed row. Leave the entire row blank if untested. Keep only aggregates. Omit names, times, images and location traces.</p>
+<table>
+<thead><tr><th>Check and expected behavior<th>Right<th>Wrong<th>No result¹<th>Unsure²</tr></thead>
+<tbody>
+<tr><th>Distinct fixes<small>A repeated fix alone never confirms a road. Requires independent evidence of fix freshness.</small><td><td><td><td></tr>
+<tr><th>Highway and direction<small>Matches signs and direction of travel.</small><td><td><td><td></tr>
+<tr><th>Competing carriageways<small>Withholds an ambiguous direction.</small><td><td><td><td></tr>
+<tr><th>Road change<small>Clears the previous match before confirming the next.</small><td><td><td><td></tr>
+<tr><th>Traffic ahead<small>Excludes traffic behind and in the opposite direction.</small><td><td><td><td></tr>
+<tr><th>Section end<small>Clears evidence beyond the covered stretch.</small><td><td><td><td></tr>
+<tr><th>Expiry<small>Removes stale evidence when age can be independently verified.</small><td><td><td><td></tr>
+</tbody></table>
+<p>¹ Use for unexpected abstentions. Count correct withholding as right. ² Use when the outcome cannot be verified.</p>
+<p>Transfer each reviewed row to passenger-empty.json in column order. Leave untested rows null. These checks do not establish queue labels.</p>
+</html>

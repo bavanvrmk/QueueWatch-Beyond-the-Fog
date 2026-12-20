@@ -9,7 +9,7 @@ The team tracks the remaining tasks in the project repository. [Stationary check
 | Task | Acceptance check | State |
 |---|---|---|
 | S1 · Review the source release | Compare the source archive with the public copy. Publish only reviewed source, generated pages, map packages, attribution and tests. Keep original history, credentials and device exports private. Verify the new revision signed out. | [Public source](https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog) · [India coverage](https://bavanvrmk.github.io/QueueWatch/india.html) |
-| S2 · #24 · Host the 112-second demo | Upload to YouTube as public or unlisted. Play signed out and check the AWS and Android sequences. | Assigned to video owner. Signed-out playback pending |
+| S2 · #24 · Verify the 88-second demo | Upload to YouTube as public or unlisted. Play signed out and check the AWS and Android sequences. | Signed-out playback verified for the selected 88-second cut |
 | S3 · #10 · Submit once | Each member checks registration and student status. Captain verifies the repository, video, write-up and Codex disclosure against the official form and saves the receipt. | Team action pending |
 
 ## Before field or product claims

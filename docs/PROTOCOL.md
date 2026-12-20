@@ -18,6 +18,8 @@ Score one reference per road, direction and window. Count missed labelled queues
 
 ## Scoring handoff for #30
 
+For a miss or true negative the scorer requires an eligible comparison with a recorded span near the reference in the same time and direction. A count with a null span only demonstrates corridor activity. The current collector stores spans for groups, so isolated or ordinary monitoring polls without spans cannot establish local coverage. Report those limitations alongside metrics. Never add a span from the reference itself.
+
 Keep private inputs out of Git. Run `node tools/score.mjs observations.ndjson reviews.json calibration.json` on the three reviewed inputs described in [FIELD.md](FIELD.md). Use Unix seconds. Record one context per reference using `routine-stop`, `signal`, `queue`, `spillback`, `opposing` or `other`. Older records without context appear under `unspecified`. An independent reviewer must verify source authenticity, the negative observation area and the evaluation split before scoring.
 
 The first observation of each corridor, direction and GPS header takes precedence, including in calibration. A repeat crossing a window boundary cannot create a new vote. Calibration windows with references appear under excludedCalibration. In scored windows a withheld candidate counts as an abstention when no eligible comparison near the reference reported ordinary monitoring. Abstentions overlap misses or true negatives. The delaySeconds array preserves signed onset differences. An empty array supplies no latency estimate.
@@ -63,3 +65,21 @@ The [archived field summary](FIELD.json) has one monitored window and one unlabe
 For the next evaluation, reserve new windows before reviewing results. Pair the original detector NDJSON with separately reviewed references and calibration exclusions as described above. A syntactically valid URL does not verify the authority, content or independence of a review. Malformed candidate spans cannot establish a match. The collector rounds the span end up to the next ten metres.
 
 The synthetic rehearsal in tests/validation.test.mjs deliberately includes a missed spillback, an explicit negative at a routine stop, a signal false alarm and a matched queue with known onset. It checks the scorer only. Never report these counts as field performance.
+
+## Blind review packet
+
+An empty or whitespace-only observations file yields an empty review packet, empty coverage and zero monitored windows. Precision, recall and false-alarm rate stay null. There are no latency samples. Treat this as missing evidence. Blank lines between records are allowed. A malformed nonblank line stops both tools so a damaged export cannot silently lose observations.
+
+Keep passenger checks separate. A trip without polls leaves road matching unverified unless an independent observer recorded those checks. Never infer a correct road match or a clear road from missing data.
+
+Before sharing scores, run `node tools/review-windows.mjs observations.ndjson calibration.json > windows.json`. Use an empty array only when no windows were used for tuning. Give the independent reviewer only windows.json and the source criteria above. The packet includes both directions for every sampled five-minute interval except calibration windows, even during outages. A sampled interval may have only partial coverage. Increasing distance runs from origin to end for +1. For −1 travel is reversed but metres still start at origin. Freeze independent reviews before matching. Leave unsupported cases out of reviews.json.
+
+### Coverage check on 20 December 2026
+
+Seven rounds across five corridors yielded 35 aggregate records in the 15:45–15:50 UTC window. Ten road-direction combinations were sampled. Only one had eligible comparisons and it lacked an independent label. No tuning was performed on this run. There were no scored cases. False alarms, misses, abstentions and latency remain unknown. Keep public alerts disabled.
+
+## Offline passenger tally for #27
+
+Run `node tools/passenger-tally.mjs > .local/sheet.json` once per highway and direction. Keep the sheet private. After the trip replace each observed null with four counts in table order [correct, incorrect, unexpected abstention, unverifiable]. Use no other fields. Run `node tools/passenger-tally.mjs .local/sheet.json`. Pending means no verifiable result. Investigate any incorrect outcome or unexpected abstention. The tally cannot certify independent observation.
+
+For #30, coverage counts pairs and paired direction polls only on the first GPS header per direction for each distinct header value. Raw polling and reason counts still include repeats.

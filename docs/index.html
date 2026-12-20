@@ -565,7 +565,8 @@ footer {
 </details>
 <footer><span>Data via <a href="https://api.reclaim.city/docs/">reclaim.city</a> · <a href="https://www.reclaimchennai.city/">Reclaim Chennai</a></span>
 <span>Roads © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> via <a href="https://project-osrm.org/">OSRM</a></span>
-<a href="https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog">Source ↗</a></footer>
+<a href="https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog">Source ↗</a>
+<a href="https://github.com/bavanvrmk/QueueWatch-Beyond-the-Fog/blob/main/docs/JUDGES.md">Parked replay guide ↗</a></footer>
 </main>
 <script type="module">const endpoint="";
 // Road geometry only. OpenStreetMap contributors, ODbL, via OSRM. See CREDITS.md.
@@ -1288,7 +1289,13 @@ function createDetector(options = {}, resume = {}) {
       next.heading = kph === 0
         ? (old && !old.invalid && dt <= cfg.maxSeconds ? old.heading : 0)
         : fix.dir;
-      if (!Number.isFinite(kph) || ![1, -1].includes(next.heading)) {
+      // Offline replays can bypass readGPS. Break continuity on impossible speeds.
+      if (kph != null && (!Number.isFinite(kph) || kph < 0 || kph > cfg.maxMetresPerSecond * 3.6)) {
+        next.invalid = true;
+        exclude('invalidSpeed');
+        continue;
+      }
+      if (kph == null || ![1, -1].includes(next.heading)) {
         next.invalid = true;
         exclude(kph == null ? 'missingSpeed' : 'direction');
         continue;

@@ -5,6 +5,7 @@ if (!path) throw Error('Supply a local NDJSON observation file');
 const rows = readFileSync(path, 'utf8')
   .trim()
   .split(/\r?\n/)
+  .filter((line) => line.trim())
   .map((line) => JSON.parse(line));
 const load = (f) => (f ? JSON.parse(readFileSync(f, 'utf8')) : []);
 console.log(

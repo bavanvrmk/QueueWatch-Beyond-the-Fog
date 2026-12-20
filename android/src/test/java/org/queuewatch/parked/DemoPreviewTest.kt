@@ -72,6 +72,18 @@ class DemoPreviewTest {
         assertFalse(model.confirmed)
     }
 
+    @Test fun malformedNumbersCannotBecomePlausibleReadings() {
+        for ((key, value) in listOf("distanceMeters" to 12.5, "distanceMeters" to 4294967300L,
+            "closingSpeedKmh" to "20", "expiresAt" to "3000")) {
+            val peer = JSONObject().put("vehicleId","sim-002").put("relation","ahead")
+                .put("distanceMeters",150).put("closingSpeedKmh",20).put("expiresAt",3000)
+                .put(key,value)
+            val raw = JSONObject().put("simulated",true).put("timestamp",1000)
+                .put("expiresAt",3000).put("results",JSONArray().put(peer))
+            assertNull(DemoPreview {}.receive(raw.toString(),1000))
+        }
+    }
+
     @Test fun sharedLoopback(){
         assumeTrue(System.getProperty("labTest")=="true")
         val out=File("build/lab35.ndjson")
@@ -102,6 +114,10 @@ class DemoPreviewTest {
                         }
                         continue
                     } ?: break
+                    // Windows JVM wall time can trail the relay by one timer tick.
+                    // Wait at most 16 ms for actual time without relaxing the production gate.
+                    val ahead = JSONObject(line).optLong("timestamp", 0L) - System.currentTimeMillis()
+                    if (ahead in 1L..16L) Thread.sleep(16L)
                     val now=System.currentTimeMillis()
                     val f=model.receive(line,now)
                     if(f==null){

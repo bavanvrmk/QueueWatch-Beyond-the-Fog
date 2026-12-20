@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, coverage } from '../src/validation.mjs';
+import { evaluate, coverage, reviewWindows } from '../src/validation.mjs';
 const row = {
   corridor: 'mumbai-road',
   observedAt: 1000,
@@ -42,9 +42,24 @@ test('matching enforces time, direction and span bounds', () => {
   assert.equal(evaluate([row], [{ ...ref, label: 'negative' }]).falseAlarmRate, 1);
 });
 test('labelled abstention is a miss while missing comparisons remain unevaluable', () => {
-  const withheld = { ...row, directions: [{ dir: 1, pairs: 1, reason: 'near-control' }] };
+  const withheld = { ...row, directions: [{ ...row.directions[0], reason: 'near-control' }] };
   assert.equal(evaluate([withheld], [ref]).miss, 1);
   assert.equal(evaluate([{ ...withheld, updates: { gps: null } }], [ref]).unmatched, 1);
+});
+
+test('unlocated and distant comparisons cannot establish misses or clear roads', () => {
+  for (const reason of ['monitoring', 'near-control']) {
+    for (const span of [null, undefined, [2101, 2200]]) {
+      const poll = { ...row, directions: [{ ...row.directions[0], reason, span }] };
+      for (const label of ['queue', 'negative']) {
+        const score = evaluate([poll], [{ ...ref, label }]);
+        assert.equal(score.unmatched, 1);
+        assert.equal(score.miss + score.trueNegative + score.abstentions, 0);
+        assert.equal(score.recall, null);
+        assert.equal(score.falseAlarmRate, null);
+      }
+    }
+  }
 });
 
 test('repeated headers cannot carry calibration evidence into another window', () => {
@@ -129,4 +144,37 @@ test('synthetic scoring rehearsal separates calibration, queues, routine stops a
   assert.equal(result.byContext.signal.falseAlarm, 1);
   assert.deepEqual(result.delaySeconds, [15]);
   assert.deepEqual([result.precision, result.recall, result.falseAlarmRate], [0.5, 0.5, 0.5]);
+});
+
+test('blind review includes outages and both directions without leaking predictions', () => {
+  const blind = reviewWindows([row, row]);
+  assert.deepEqual(blind, reviewWindows([{ corridor: row.corridor, observedAt: 999 }]));
+  assert.deepEqual(
+    blind.map((w) => w.dir),
+    [1, -1],
+  );
+  assert.deepEqual(Object.keys(blind[0]), [
+    'corridor',
+    'road',
+    'dir',
+    'origin',
+    'end',
+    'startUTC',
+    'endExclusiveUTC',
+  ]);
+  assert.equal(blind[0].startUTC, '1970-01-01T00:15:00.000Z');
+  assert.equal(blind[0].endExclusiveUTC, '1970-01-01T00:20:00.000Z');
+  assert.deepEqual(reviewWindows([row], [ref]), [blind[1]]);
+  assert.equal(reviewWindows([row, { ...row, observedAt: 1200 }], [ref]).length, 3);
+  assert.throws(() => reviewWindows([row], [{ ...ref, dir: 0 }]));
+});
+
+test('coverage excludes repeated comparisons and missing GPS headers', () => {
+  const repeated = { ...row, observedAt: 1201 };
+  const outage = { ...row, updates: { gps: null } };
+  const [run] = coverage([repeated, row, outage]);
+  assert.equal(run.polls, 3);
+  assert.equal(run.outages, 1);
+  assert.equal(run.pairs, 2);
+  assert.equal(run.pairedDirectionPolls, 1);
 });

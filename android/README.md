@@ -2,6 +2,16 @@
 
 Check phone readiness and matched road information before departure. Sensor checks and the India road indexes run offline. Live observations require internet access.
 
+## Highway visualization
+
+The home scene uses the existing public bus observations. Teal marks the phone on the road diagram. Up to three matching bus reports appear in order of distance from the matched phone fix. Reported speeds are bus speeds. Each age is the time since the source fix. A bus may have moved far since its last report. The perspective is compressed and conveys neither lane nor collision risk.
+
+The automatic view requires a confirmed road and direction. It reprojects the reported positions as the phone moves, with a short transition between screen positions. There is no prediction between bus updates and no vehicle identifier retained across polls. The existing 45-second successful refresh, 60-second retry, 60-second bus freshness checks and 10-second road-match lifetime still apply. An empty scene gives no information about other vehicles. A parallel road may still match. With motion detected the view is passive. Only a passenger should observe it during travel.
+
+While parked, **Live corridors** offers a direction preview without a phone fix. Distances in this view start at the selected section endpoint. **Highway simulation** is separate. Its 60-second offline sequence uses the browser’s 121 half-second frames and three illustrative visual cues. Replay fog is a drawing effect. Select **Parked · Voice on** before playback for synthetic cues. No network transmission or live proximity warning is generated. The default portrait driver view shows the windshield, rear mirror, and nearest simulated contacts. Use **Switch to overview** for the previous highway view. The bundled canvas runs offline in Android System WebView and has no access to phone files, network requests or a JavaScript interface. Local artwork interpolates between two consecutive readings of the same peer and relation. Relay gaps have no lookahead. Speech is opt-in, with offline English recordings and device Tamil TTS. Pausing stops the current phrase and leaving simulation releases the player. See the separate [parked camera trial](../docs/VISION-TRIAL.md).
+
+After changing the browser replay or its alert rules, regenerate the offline asset with `node tools/phone-replay.mjs` and verify it with `node tools/phone-replay.mjs --check`.
+
 ## Interface
 
 The home screen shows current traffic availability, camera and location checks, and **Check again**. **Details** opens the rest of the sensor results, permission actions and optional paired review. Open **Saved map** for the pinned NH 65 geometry. **Voice alerts** requires parked confirmation and starts muted. Leaving that screen mutes speech. **Road reports** requires one-time consent. Use the moon or sun button to change the saved theme. A first launch follows the system setting.

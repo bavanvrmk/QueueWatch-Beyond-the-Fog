@@ -1,3 +1,4 @@
+import { validFrame } from '../src/demo-frame.mjs';
 // Isolated operator workstation. No production endpoint or public-traffic imports.
 import { createServer } from 'node:http';
 import { createServer as streamServer } from 'node:net';
@@ -129,12 +130,10 @@ export async function lab({ port = 4183, streamPort = 4184, remote = null } = {}
       if (!read.ok) throw Error('read failed');
       const data = await read.json();
       if (
-        ack.simulated !== true ||
-        data.simulated !== true ||
+        ack.timestamp !== stamp ||
         data.timestamp !== stamp ||
-        data.expiresAt !== stamp + 2000 ||
-        Date.now() >= data.expiresAt ||
-        !Array.isArray(data.results)
+        !validFrame(ack, Date.now()) ||
+        !validFrame(data, Date.now())
       )
         throw Error('invalid response');
       broadcast(data);

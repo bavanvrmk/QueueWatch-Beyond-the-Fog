@@ -49,14 +49,19 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
         else -> null
     }
     Screen(page,home,locked=paused && home==null) {
-        Awareness(p,road,resumed,steady,page==Page.VOICE,view) { status,valid,direction,traffic,now,loading,online ->
+        Awareness(p,road,resumed,steady,page==Page.VOICE,view) { status,valid,direction,traffic,now,loading,online,window ->
             when {
                 paused && page==Page.HOME && view!=null && p.moving && p.mount!=Mount.UNSTEADY ->
-                    PassiveSummary(view,traffic,loading,now,online)
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        BusScene(view,window,now,online,p)
+                        PassiveSummary(view,traffic,loading,now,online)
+                    }
                 paused -> RoadStatus(Notice.PAUSED,p)
-                page==Page.SIMULATION -> SimulationPanel(steady)
+                page==Page.SIMULATION && resumed -> SimulationPanel(steady)
+                page==Page.SIMULATION -> Hint("Replay paused")
                 page==Page.ROADS -> {
                     if(preview!=null) {
+                        BusScene(preview!!,window,now,online,p)
                         RoadStatus(status,p,traffic,now,loading,preview)
                         PolicePanel(preview!!,now,online)
                         if(online) CarPanel(preview!!,now)
@@ -76,6 +81,7 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
                 page==Page.HOME -> {
                     val summary: @Composable ()->Unit = {
                         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            BusScene(view,window,now,online,p)
                             RoadStatus(status,p,traffic,now,loading,view)
                             if(view!=null) {
                                 PolicePanel(view,now,online)
@@ -118,7 +124,7 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
                                 Rule()
                                 LineItem("Road reports","Private","report"){go(Page.REPORT)}
                                 Rule()
-                                LineItem("Parked simulation","NH 65","map"){go(Page.SIMULATION)}
+                                LineItem("Highway simulation","NH 65","map"){go(Page.SIMULATION)}
                             }
                         }
                     }
@@ -135,6 +141,7 @@ fun Dashboard(page: Page,p: Profile,roads:List<Road>,road: OfflineRoad?,resumed:
                     }
                 }
                 page==Page.PHONE -> {
+                    if(p.camera==Band.READY || p.camera==Band.STALE) VisionPanel(steady)
                     Panel {
                         LineItem("Rear camera",p.camera.label(),"camera")
                         Rule()

@@ -1,5 +1,15 @@
 # Beyond the Fog · parked demonstration
 
+For the new simulator use the [two-minute judges’ script](JUDGES.md) and [parked integration guide](PARKED-INTEGRATION.md). The 88-second film is the Winter Hacks entry.
+
+## Video handoff · 20 December 2026
+
+Pramit supplied the unlisted 88-second video. Signed-out playback was spot-checked in a private window. The parked voice demonstration at 0:10 and the simulated driver view at 0:20 are distinct. The AWS section at 1:08 reports three dispatcher invocations and eight source updates from the retired [pilot](AWS-PILOT.md). The closing section at 1:18 identifies independent road review as pending.
+
+The source MP4 decoded fully and matched SHA-256 `5c050035569dd220730f1e943e958ecc1b2fdca57e34f6eefe72ba6f92bb0db9`. The Android driver view uses synthetic traffic. The parked phone sequence and later JVM checks are separate observations. Neither establishes road accuracy.
+
+## Separate 112-second recording
+
 The local captioned film runs 112 seconds. It uses a fresh public feed capture, a browser permission denial, the recorded NH 65 slowdown in a controlled local envelope, a deliberate browser outage and the earlier AWS deployment record. It also shows the offline India network, a previous Android 16 NH 44 preview, a real Amazon Location departure estimate and the seven-city police feed test. The [latest phone checks](PARKED-INTEGRATION.md) were completed after filming. Do not stage hazards.
 
 ## India coverage

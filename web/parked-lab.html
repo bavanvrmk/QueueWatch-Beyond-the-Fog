@@ -1,201 +1,884 @@
 <!doctype html>
 <html lang="en">
-  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>NH 65 simulation · QueueWatch</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #101817;
-      color: #f2f5f2;
-      font: 16px/1.5 system-ui;
-      font-variant-numeric: tabular-nums;
-    }
-    header,
-    main {
-      max-width: 1160px;
-      margin: auto;
-      padding: 18px 4%;
-    }
-    header,
-    .bar,
-    .actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      background: #101817;
-      border-bottom: 1px solid #344440;
-      z-index: 2;
-    }
-    strong {
-      font-size: 20px;
-    }
-    header span,
-    #state {
-      font-weight: 600;
-      color: #97ebcd;
-    }
-    header span {
-      font: 700 12px monospace;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    h1 {
-      font-size: clamp(27px, 4vw, 42px);
-      line-height: 1.1;
-      letter-spacing: -0.04em;
-      margin: 10px 0;
-    }
-    p {
-      color: #aec2bb;
-      margin: 10px 0 22px;
-    }
-    button,
-    select {
-      background: #1e2b29;
-      border: 1px solid #49615a;
-      color: inherit;
-      padding: 10px 16px;
-      min-height: 48px;
-      border-radius: 9px;
-      font: inherit;
-      cursor: pointer;
-    }
-    button:focus-visible,
-    select:focus-visible {
-      outline: 3px solid #ebbe77;
-    }
-    #play {
-      background: #97ebcd;
-      color: #09271f;
-      font-weight: bold;
-      min-width: 110px;
-    }
-    button[aria-pressed='true'] {
-      border-color: #97ebcd;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1.2fr;
-      gap: 16px;
-      margin: 18px 0;
-    }
-    .panel {
-      border: 1px solid #354741;
-      background: #182321;
-      border-radius: 12px;
-      overflow: hidden;
-      padding: 18px;
-      min-width: 0;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 374px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-    th,
-    td {
-      padding: 15px 3px;
-      border-bottom: 1px solid #354741;
-      text-align: right;
-    }
-    th {
-      font-size: 13px;
-      color: #acc5ba;
-      font-weight: 500;
-    }
-    th:first-child,
-    td:first-child {
-      text-align: left;
-    }
-    td small {
-      display: block;
-      color: #99b2a9;
-    }
-    .actions {
-      justify-content: flex-start;
-    }
-    output {
-      font: 600 16px monospace;
-      color: #b8d0c8;
-    }
-    @media (max-width: 780px) {
-      .grid {
-        grid-template-columns: 1fr;
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>QueueWatch · Beyond the Fog</title>
+    <style>
+      * {
+        box-sizing: border-box;
       }
-      .panel {
-        padding: 12px;
+      :root {
+        color-scheme: dark;
+        --ink: #f2f7fa;
+        --faint: #a1afc0;
+        --mint: #54e9d0;
+        --border: #273441;
+        --panel: #111a25;
+        font:
+          15px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
       }
-      canvas {
-        height: 272px;
-      }
-      table {
-        font-size: 14px;
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: radial-gradient(ellipse at 23% 25%, #142532, transparent 58%), #080e16;
+        min-height: 100vh;
       }
       button,
       select {
-        padding: 9px 12px;
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 550;
+        border: 1px solid #354451;
+        background: #1b2734;
+        border-radius: 10px;
+        min-height: 40px;
+        padding: 0 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+      }
+      button:hover,
+      select:hover {
+        background: #2a3a4a;
+        border-color: #8293a3;
+      }
+      :focus-visible {
+        outline: 3px solid var(--mint);
+        outline-offset: 3px;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .wrap {
+        width: min(1540px, 94%);
+        margin: auto;
       }
       header {
-        gap: 2px;
+        border-bottom: 1px solid var(--border);
+        background: #090f18d9;
       }
-      header span {
+      header .wrap,
+      .row,
+      nav,
+      .brand,
+      .controls,
+      .head,
+      .metric,
+      .tag,
+      .icon,
+      .status,
+      .route {
+        display: flex;
+        align-items: center;
+      }
+      header .wrap,
+      .row,
+      .head {
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header .wrap {
+        min-height: 74px;
+      }
+      .brand {
+        gap: 10px;
+        font-weight: 750;
+        letter-spacing: -1px;
+        font-size: 23px;
+      }
+      .brand svg {
+        width: 36px;
+        height: 36px;
+        color: var(--mint);
+      }
+      .brand span {
+        border-left: 1px solid #3b4856;
+        margin-left: 10px;
+        padding-left: 19px;
+        font-size: 14px;
+        font-weight: 450;
+        color: #b5bfcd;
+        letter-spacing: 0.05em;
+      }
+      nav {
+        gap: 10px;
+        font-size: 14px;
+      }
+      .tag,
+      .status {
+        gap: 8px;
+        font:
+          600 11px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+      }
+      .tag {
+        color: var(--mint);
+        border: 1px solid #24504f;
+        border-radius: 99px;
+        padding: 7px 11px;
+        background: #0e262a;
+      }
+      .tag:before,
+      .status:before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 10px currentColor;
+      }
+      main {
+        padding: 24px 0 12px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(350px, 30vw, 442px);
+        gap: 18px;
+      }
+      .stage,
+      .panel {
+        border: 1px solid var(--border);
+        border-radius: 19px;
+        overflow: hidden;
+        background: var(--panel);
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .scene {
+        flex: 1;
+        min-height: 510px;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: #182835;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -2;
+      }
+      .scene:before {
+        content: '';
+        inset: 0;
+        position: absolute;
+        z-index: -1;
+        background: linear-gradient(#040c1bcf, transparent 27%, transparent 68%, #030a14f2);
+      }
+      .top {
+        position: absolute;
+        top: 24px;
+        left: 25px;
+        right: 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .route {
+        gap: 10px;
+        font-size: 13px;
+        text-shadow: 0 1px 5px #000;
+      }
+      .route b {
+        color: #fff0c3;
+        font-size: 12px;
+        border: 1px solid #fce6ab9c;
+        background: #453e2c80;
+        padding: 3px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      h1 {
+        font-size: clamp(24px, 2.4vw, 38px);
+        margin: 0 0 8px;
+        letter-spacing: -0.045em;
+        line-height: 1.14;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.03em;
+        margin: 0;
+      }
+      #fog {
+        background: #06141c99;
+        backdrop-filter: blur(10px);
+        font-size: 13px;
+        white-space: nowrap;
+        border-color: #ffffff47;
+      }
+      button[aria-pressed='true'],
+      #fog[aria-pressed='true'] {
+        color: var(--mint);
+        border-color: #50decb99;
+        background: #0d302f;
+      }
+      #sound {
+        width: 42px;
+      }
+      .hud {
+        position: absolute;
+        left: 25px;
+        right: 25px;
+        bottom: 22px;
+        align-items: end;
+      }
+      .metric {
+        gap: 9px;
+        align-items: baseline;
+        color: #d0dbe8;
+        font-size: 14px;
+      }
+      .metric b {
+        color: white;
+        font-size: clamp(35px, 4vw, 65px);
+        line-height: 1;
+        font-weight: 550;
+        letter-spacing: -0.05em;
+      }
+      .kicker {
+        font:
+          600 11px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+        color: #adbfce;
+      }
+      #rear {
+        padding: 10px 13px;
+        border: 1px solid #b9acff57;
+        background: #101629dc;
+        border-radius: 11px;
+      }
+      #rear .kicker {
+        color: #c9bcff;
+      }
+      #rearValue {
+        font-weight: 620;
+        font-variant-numeric: tabular-nums;
+        margin-top: 4px;
+      }
+      #toast {
+        position: absolute;
+        left: 50%;
+        bottom: 6%;
+        transform: translateX(-50%);
+        max-width: 60%;
+        padding: 10px 17px;
+        border: 1px solid var(--tone);
+        border-radius: 10px;
+        background: #06111aee;
+        color: var(--tone);
+        box-shadow: 0 0 24px #0006;
+        text-align: center;
+        font-weight: 650;
+        pointer-events: none;
+      }
+      #toast:not([hidden]) {
+        animation: lift 0.28s ease-out;
+      }
+      @keyframes lift {
+        from {
+          opacity: 0.85;
+          transform: translate(-50%, 8px);
+        }
+      }
+      .controls {
+        gap: 14px;
+        padding: 18px 21px;
+        background: #101a26;
+        border-top: 1px solid #354454;
+      }
+      #play {
+        background: var(--mint);
+        color: #042522;
+        min-width: 104px;
+        min-height: 46px;
+        border: none;
+        font-weight: 700;
+      }
+      #play:hover {
+        background: #8df9e6;
+      }
+      #reset {
+        padding: 0 11px;
+      }
+      #time,
+      .duration,
+      td,
+      .count,
+      .stamp {
+        font-variant-numeric: tabular-nums;
+      }
+      #time {
+        font-size: 14px;
+        font-weight: 600;
+        min-width: 46px;
+        text-align: right;
+      }
+      .duration {
+        color: var(--faint);
+        font-size: 13px;
+      }
+      .rail {
+        height: 5px;
+        background: #344252;
+        border-radius: 4px;
+        flex: 1;
+        position: relative;
+      }
+      #progress {
+        width: 0;
+        height: 100%;
+        background: var(--mint);
+        border-radius: 4px;
+        position: relative;
+      }
+      #progress:after {
+        content: '';
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--mint);
+        position: absolute;
+        right: -5px;
+        top: -3px;
+        box-shadow: 0 0 10px #50e8cd99;
+      }
+      .rail i {
+        position: absolute;
+        width: 4px;
+        height: 13px;
+        border-radius: 2px;
+        top: -4px;
+        background: var(--tone);
+      }
+      aside {
+        display: grid;
+        gap: 16px;
+        grid-template-rows: auto 1fr;
+      }
+      .panel {
+        padding: 15px 18px;
+      }
+      .head {
+        margin-bottom: 9px;
+      }
+      .count {
+        font-size: 12px;
+        color: #c5d3e3;
+        padding: 4px 9px;
+        border-radius: 6px;
+        background: #202c3a;
+      }
+      .cue {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 7px 0;
+      }
+      .cue:not(:last-child):before {
+        position: absolute;
+        content: '';
+        height: calc(100% - 36px);
+        border-left: 1px dashed #475867;
+        left: 19px;
+        top: calc(50% + 18px);
+      }
+      .icon {
+        justify-content: center;
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 11%, transparent);
+        border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+        height: 39px;
+        width: 39px;
+        border-radius: 12px;
+        flex: none;
+      }
+      .detail {
+        flex: 1;
+        min-width: 0;
+      }
+      .detail strong {
+        font-size: 14px;
+        letter-spacing: -0.01em;
+      }
+      .detail .row {
+        gap: 4px;
+      }
+      .stamp {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: var(--faint);
+      }
+      .cue.active .stamp,
+      .cue.active strong {
+        color: var(--tone);
+      }
+      .cue.active .icon {
+        box-shadow: 0 0 20px color-mix(in srgb, var(--tone) 21%, transparent);
+      }
+      .rule,
+      .history {
+        font-size: 12px;
+        line-height: 1.55;
+        color: #aabacd;
+        margin-top: 2px;
+      }
+      .history {
+        color: var(--tone);
+      }
+      .note {
+        font-size: 12px;
+        color: var(--faint);
+        margin: 9px 0 0;
+      }
+      .status {
+        color: #abc0d1;
+        letter-spacing: 0.04em;
+      }
+      .status[data-status='Playing'] {
+        color: var(--mint);
+      }
+      .status[data-status='Unavailable'] {
+        color: #ffb568;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: right;
+        font-size: 14px;
+      }
+      tr {
+        border-top: 1px solid var(--border);
+      }
+      th {
+        padding: 9px 0;
+        color: #99aabc;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      td {
+        padding: 6px 0;
+        font-weight: 540;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      td:first-child {
+        text-transform: capitalize;
+      }
+      td small {
+        display: block;
         font-size: 11px;
+        color: #99aec4;
+        letter-spacing: 0.05em;
+        text-transform: none;
       }
-    }
-  </style>
-  <header><strong>QueueWatch</strong><span id="badge">Simulation · Local replay</span></header>
-  <main>
-    <div class="bar">
-      <h1>NH 65 vehicle replay</h1>
-      <select id="source" aria-label="Simulation source">
-        <option value="fixture">Local replay</option>
-        <option value="api">%%SOURCE%%</option>
-      </select>
-    </div>
-    <p>Hydernagar toward Patancheru · Synthetic vehicles only · Parked use</p>
-    <div class="actions">
-      <button id="play">Play</button><button id="reset">Reset</button
-      ><button id="fog" aria-pressed="false">Fog off</button><output id="time">0.0 s</output>
-    </div>
-    <div class="grid">
-      <section class="panel">
-        <div class="bar"><b>Relative position</b><small>Observer 001</small></div>
-        <canvas
-          aria-label="Schematic road with numbered simulated vehicles, listed in the table"
-        ></canvas>
+      td:last-child {
+        color: var(--mint);
+      }
+      td.away {
+        color: #adbbcd;
+      }
+      #placeholder {
+        padding: 20px 0 8px;
+        display: grid;
+        gap: 9px;
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 1px solid var(--border);
+      }
+      #placeholder div {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        text-align: center;
+        background: #0c141e;
+        padding: 20px 3px;
+      }
+      #placeholder b {
+        display: block;
+        font-size: 20px;
+        letter-spacing: -0.04em;
+      }
+      #placeholder small {
+        color: var(--faint);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        font-size: 12px;
+        color: #a2b3c4;
+        padding: 2px 0 16px;
+      }
+      @media (min-width: 980px) {
+        .scene {
+          min-height: clamp(555px, calc(100vh - 240px), 800px);
+        }
+      }
+      @media (max-width: 979px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        .scene {
+          min-height: 500px;
+        }
+        aside {
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: auto;
+        }
+        .brand span {
+          display: none;
+        }
+      }
+      @media (max-width: 710px) {
+        .wrap {
+          width: 94%;
+        }
+        header .wrap {
+          min-height: 64px;
+          flex-wrap: wrap;
+          padding: 6px 0;
+          gap: 9px;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .brand svg {
+          width: 28px;
+          height: 28px;
+        }
+        nav {
+          gap: 6px;
+          font-size: 12px;
+        }
+        .tag {
+          font-size: 10px;
+        }
+        #badge {
+          order: 2;
+          width: 100%;
+          justify-content: center;
+        }
+        main {
+          padding-top: 12px;
+          gap: 12px;
+        }
+        .scene {
+          min-height: clamp(399px, 111vw, 510px);
+        }
+        aside {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .top {
+          top: 16px;
+          left: 15px;
+          right: 15px;
+        }
+        .route {
+          font-size: 11px;
+          gap: 5px;
+        }
+        .route b {
+          font-size: 10px;
+        }
+        #fog {
+          padding: 0 8px;
+          font-size: 12px;
+        }
+        .hud {
+          left: 14px;
+          right: 14px;
+          bottom: 14px;
+        }
+        #rear {
+          font-size: 12px;
+          padding: 7px;
+        }
+        .kicker {
+          font-size: 9px;
+        }
+        .controls {
+          gap: 9px;
+          padding: 12px;
+        }
+        #play {
+          min-width: 82px;
+          padding: 0 8px;
+        }
+        .panel {
+          padding: 15px;
+        }
+        .duration {
+          display: none;
+        }
+        #toast {
+          bottom: auto;
+          top: 24%;
+          width: max-content;
+          max-width: 90%;
+          font-size: 13px;
+        }
+        .brand span {
+          display: none;
+        }
+        footer .row span {
+          display: block;
+        }
+        .stamp {
+          font-size: 11px;
+        }
+        td {
+          padding: 8px 0;
+        }
+        #sound {
+          width: 34px;
+        }
+        select {
+          max-width: 109px;
+          padding: 0 6px;
+        }
+      }
+      @media (min-width: 980px) {
+        aside .panel:last-child {
+          min-height: 401px;
+        }
+        .cue {
+          min-height: 80px;
+        }
+      }
+      @media (min-width: 711px) and (max-width: 1160px) {
+        #toast {
+          bottom: auto;
+          top: 21%;
+          font-size: 13px;
+          width: max-content;
+        }
+      }
+      @media (min-width: 980px) and (max-height: 860px) {
+        main {
+          padding-top: 16px;
+        }
+        header .wrap {
+          min-height: 62px;
+        }
+        aside .panel:last-child {
+          min-height: 373px;
+        }
+        td {
+          padding: 4px 0;
+        }
+        .cue {
+          min-height: 76px;
+        }
+        .head {
+          margin-bottom: 6px;
+        }
+        .controls {
+          padding: 13px 18px;
+        }
+        .scene {
+          min-height: clamp(515px, calc(100vh - 221px), 640px);
+        }
+      }
+      @media (max-width: 710px) {
+        .cue {
+          min-height: 79px;
+        }
+        #toast {
+          top: 21%;
+          padding: 8px 10px;
+        }
+        footer span {
+          display: block;
+        }
+      }
+      @media (max-width: 370px) {
+        h1 {
+          font-size: 20px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        #fog {
+          padding: 0 5px;
+        }
+        .top {
+          left: 10px;
+          right: 10px;
+        }
+      }
+      @media (min-width: 980px) and (max-height: 780px) {
+        aside .panel:last-child {
+          min-height: 298px;
+        }
+        td small {
+          display: inline-block;
+          margin-left: 6px;
+        }
+        .panel {
+          padding: 11px 15px;
+        }
+        .cue {
+          min-height: 72px;
+          padding: 4px 0;
+        }
+        .controls {
+          padding: 10px 16px;
+        }
+        .scene {
+          min-height: 500px;
+        }
+      }
+      @media (max-width: 335px) {
+        header .wrap {
+          justify-content: center;
+        }
+        #toast {
+          top: 25%;
+        }
+        .controls {
+          gap: 6px;
+        }
+        .route {
+          font-size: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 36 36">
+            <circle cx="17" cy="17" r="13" stroke-width="3" />
+            <path d="M26 26l7 7M10 25l5-15m9 15-5-15M17 15v2m0 4v3" stroke-width="2.6" /></svg
+          >QueueWatch<span>Beyond the Fog</span>
+        </div>
+        <div id="badge" class="tag">Simulation · Local replay</div>
+        <nav>
+          <select id="source" aria-label="Simulation source">
+            <option value="fixture">Local replay</option>
+            <option value="api">%%SOURCE%%</option>
+          </select>
+          <button
+            id="sound"
+            aria-label="Alert chime"
+            aria-pressed="false"
+            title="Alert chime"
+          ></button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="stage">
+        <div class="scene">
+          <canvas
+            aria-label="Illustrated NH 65 driving simulation. Positions are schematic."
+          ></canvas>
+          <div class="top">
+            <div>
+              <h1>Highway simulation</h1>
+              <div class="route"><b>NH 65</b> Hydernagar → Patancheru</div>
+            </div>
+            <button id="fog" aria-pressed="false">
+              <svg viewBox="0 0 24 24"><path d="M2 7h12m3 0h5M4 12h16M2 17h5m3 0h12" /></svg
+              ><span>Fog off</span>
+            </button>
+          </div>
+          <div class="hud row">
+            <div>
+              <div class="kicker">Your speed</div>
+              <div class="metric"><b id="speed">60</b>km/h</div>
+            </div>
+            <div id="rear">
+              <div class="kicker">Rear approach · 003</div>
+              <div id="rearValue">100 m · 30 km/h</div>
+            </div>
+          </div>
+          <div id="toast" role="status" hidden></div>
+        </div>
+        <div class="controls">
+          <button id="play">Play</button
+          ><button id="reset" title="Reset" aria-label="Reset">
+            <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg></button
+          ><output id="time">0.0 s</output>
+          <div class="rail"><div id="progress"></div></div>
+          <span class="duration">60 s</span>
+        </div>
       </section>
-      <section class="panel">
-        <div class="bar"><b>Vehicle readings</b><span id="state" role="status">Ready</span></div>
-        <table>
-          <thead>
-            <tr>
-              <th>Peer</th>
-              <th>Gap</th>
-              <th>Closing speed</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <p>Positive values mean the gap is shrinking. A dash means the relation is unknown.</p>
-      </section>
-    </div>
-    <p>
-      The fog control changes only the drawing. Nothing here measures visibility or issues warnings.
-    </p>
-  </main>
-  <script type="module" src="/lab.js"></script>
+      <aside>
+        <section class="panel">
+          <div class="head">
+            <h2>Alert timeline</h2>
+            <span class="count" id="count">0 sent</span>
+          </div>
+          <div id="cues"></div>
+          <p class="note">Both rules must match. Alerts stay in this demo.</p>
+        </section>
+        <section class="panel">
+          <div class="head">
+            <h2>Vehicle readings</h2>
+            <span class="status" id="state" role="status">Ready</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Gap</th>
+                <th>Closing speed</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="placeholder">
+            <div><b>6</b><small>Vehicles</small></div>
+            <div><b>2 s</b><small>Expiry</small></div>
+            <div><b>60 s</b><small>Replay</small></div>
+          </div>
+          <p class="note" id="hint">Press Play to start the six-vehicle scenario.</p>
+        </section>
+      </aside>
+    </main>
+    <footer class="wrap">
+      <div class="row">
+        <span>Parked demonstration · Synthetic data · Illustrative thresholds only</span
+        ><span>Scene not to scale · Fog is a visual effect</span>
+      </div>
+    </footer>
+    <script type="module" src="/lab.js"></script>
+  </body>
 </html>

@@ -2,6 +2,11 @@ package org.queuewatch.parked
 
 // Fixed phrases only. The Tamil copy is a parked demonstration pending local review.
 enum class Notice(val english: String, val tamil: String) {
+    DEMO_ONCOMING("Oncoming vehicle.", "எதிரே வாகனம்."),
+    DEMO_REAR("Closing from behind.", "பின்னால் வாகனம்."),
+    DEMO_AHEAD("Slower vehicle ahead.", "முன்னால் மெதுவான வாகனம்."),
+    CAMERA_VEHICLE("Camera. Vehicle in view.", "கேமராவில் வாகனம் தெரிகிறது."),
+    CAMERA_FOG("Camera. Possible fog.", "பனி மூட்டம் இருக்கலாம்."),
     PAUSED("Phone checks paused. Road conditions unknown.", "தொலைபேசி சோதனைகள் நிறுத்தப்பட்டுள்ளன. சாலை நிலை தெரியவில்லை."),
     OFFLINE("Offline. Live traffic unavailable.", "இணைய இணைப்பு இல்லை. நேரடி போக்குவரத்துத் தகவல் கிடைக்கவில்லை."),
     EXPIRED("Traffic data expired. Road conditions unknown.", "போக்குவரத்துத் தகவல் காலாவதியானது. சாலை நிலை தெரியவில்லை."),
@@ -41,4 +46,12 @@ class SpeechGate {
         last = now
         return true
     }
+}
+
+
+internal fun Notice.spoken(tamil:Boolean, introduceReplay:Boolean):String {
+    val phrase=if(tamil) this.tamil else english
+    if(!introduceReplay || this !in setOf(Notice.DEMO_ONCOMING,Notice.DEMO_REAR,Notice.DEMO_AHEAD)) return phrase
+    if(this==Notice.DEMO_ONCOMING && !tamil) return "Demo, oncoming."
+    return (if(tamil) "மாதிரி. " else "Demo, ")+phrase
 }

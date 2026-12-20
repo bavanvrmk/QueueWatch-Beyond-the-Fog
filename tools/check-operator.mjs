@@ -9,7 +9,9 @@ const api = 'https://snapshot.invalid/v1/corridors/mumbai-road';
 const built = await readFile('dist/index.html', 'utf8');
 const html = built.replace(/const endpoint="[^"]*";/, 'const endpoint="' + api + '";');
 assert.ok(html.includes(api));
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch(
+  process.env.QW_CHROMIUM ? { executablePath: process.env.QW_CHROMIUM } : { channel: 'chrome' },
+);
 try {
   const p = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   const errors = [],
@@ -49,7 +51,8 @@ try {
   assert.equal(await p.locator('#diagram circle').count(), 0);
   assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   await p.focus('#direction');
-  await p.keyboard.press('ArrowDown');
+  // Native macOS selects open a popup on ArrowDown. Type ahead to the first Toward option.
+  await p.keyboard.press('t');
   assert.equal(await p.inputValue('#direction'), '1');
   const [download] = await Promise.all([p.waitForEvent('download'), p.click('#download')]);
   const batch = JSON.parse(await readFile(await download.path(), 'utf8'));

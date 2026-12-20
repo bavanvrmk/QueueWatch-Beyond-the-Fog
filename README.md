@@ -4,7 +4,9 @@
 
 # QueueWatch — Beyond the Fog
 
-Two buses slow near the same signal in winter fog. Is a queue forming? QueueWatch checks nearby stops, traffic police updates and observation times before interpreting a slowdown.
+Two buses slow near the same signal. Is a queue forming? QueueWatch checks nearby stops, traffic police updates and observation times before interpreting a slowdown.
+
+**[Two-minute judges’ demo](docs/JUDGES.md)** · [Local simulator setup](docs/PARKED-INTEGRATION.md) · Synthetic positions only. Fog changes the drawing, and vehicle descriptions stay silent.
 
 **[India road explorer](https://bavanvrmk.github.io/QueueWatch/india.html)** · [Live data and test results](docs/INDIA.md) · [Submission](docs/SUBMISSION.md) · [Final tasks](docs/FINAL-TASKS.md)
 

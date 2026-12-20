@@ -52,3 +52,7 @@ The original project has no open-source license selected yet. Third-party compon
 - [Reclaim traffic](https://api.reclaim.city/docs/#traffic) aggregates police publications in Hyderabad, Bengaluru, Chennai, Delhi, Mumbai, Chandigarh and Pune. Only aggregate counts are recorded in the evaluation.
 - Amazon Location Routes V2 provided the signed departure-time tests and a separate on-device estimate. TomTom Traffic Flow is an optional authenticated connector. Provider terms apply. No provider keys are distributed.
 - Python preparation uses DuckDB, Shapely and ijson. The optional network test uses JSON-java. The Android preview screenshot is from the team's prior NH 44 device test.
+
+### Android replay voice
+
+The five English driver cue WAVs were synthesized offline with Piper 1.3.0 using the [US English LJSpeech medium model](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD) trained on the [public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). The app includes the short rendered phrases with original two-tone chimes. It does not ship the Piper engine or voice model. Tamil cues use an installed offline device voice.

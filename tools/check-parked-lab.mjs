@@ -22,7 +22,9 @@ async function waitFor(match, ms = 8000) {
 }
 mkdirSync('.local', { recursive: true });
 const service = await lab({ port: 0, streamPort: jvm ? 4184 : 0 });
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch(
+  process.env.QW_CHROMIUM ? { executablePath: process.env.QW_CHROMIUM } : { channel: 'chrome' },
+);
 let gradle;
 try {
   const page = await browser.newPage({ viewport: { width: 1240, height: 850 } });
@@ -44,22 +46,24 @@ try {
     const observer = new MutationObserver(() => {
       const stamp = Number(table.dataset.stamp);
       if (!stamp) return;
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (Number(table.dataset.stamp) === stamp)
-            window.paints.push({
-              stamp,
-              ms: Date.now() - stamp,
-              expiry: Number(table.dataset.expiry),
-              rows: [...table.rows].map((row) => [
-                row.cells[0].firstChild.textContent,
-                row.querySelector('small').textContent,
-                row.cells[1].textContent,
-                row.cells[2].textContent,
-              ]),
-            });
-        }),
-      );
+      const record = () => {
+        if (Number(table.dataset.stamp) === stamp)
+          window.paints.push({
+            stamp,
+            ms: Date.now() - stamp,
+            expiry: Number(table.dataset.expiry),
+            rows: [...table.rows].map((row) => [
+              row.cells[0].firstChild.textContent,
+              row.querySelector('small').textContent,
+              row.cells[1].textContent,
+              row.cells[2].textContent,
+            ]),
+          });
+      };
+      // Capture the initial fixture before a throttled rendering loop can skip
+      // the first 500 ms. The live loopback comparison still waits for paint.
+      if (document.querySelector('#source').value === 'fixture') record();
+      else requestAnimationFrame(() => requestAnimationFrame(record));
     });
     observer.observe(table, { childList: true });
   });
@@ -82,6 +86,9 @@ try {
       r.closingSpeedKmh == null ? '—' : r.closingSpeedKmh + ' km/h',
     ]);
   assert.deepEqual(fixturePaint.rows, webRows(fixture.expected));
+  assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'false');
+  await page.click('#sound');
+  assert.equal(await page.getAttribute('#sound', 'aria-pressed'), 'true');
   await page.click('#fog');
   await page.screenshot({ path: '.local/lab-desktop.png', fullPage: true });
   assert.equal(await page.getAttribute('#fog', 'aria-pressed'), 'true');
@@ -125,10 +132,20 @@ try {
     null,
     { timeout: 20000 },
   );
+  await page.waitForFunction(() => document.querySelector('#count').textContent === '3 sent');
+  assert.deepEqual(await page.locator('.stamp').allTextContents(), ['2.5 s', '5.0 s', '9.0 s']);
+  assert.deepEqual(await page.locator('.history').allTextContents(), [
+    'Cleared · Sent at 210 m · 130 km/h',
+    'Active · Sent at 58 m · 30 km/h',
+    'Active · Sent at 100 m · 20 km/h',
+  ]);
+  assert.equal(await page.locator('.rail i').count(), 3);
   await page.screenshot({ path: '.local/lab-mobile.png', fullPage: true });
   await play();
   await state('Expired');
   assert.equal(await page.locator('tbody tr').count(), 0);
+  assert.equal(await page.locator('.cue.active').count(), 0);
+  assert.equal(await page.locator('#toast').isVisible(), false);
   if (jvm) await waitFor((e) => e.expired);
   await visible();
   await play();
@@ -145,6 +162,7 @@ try {
   await page.context().setOffline(false);
   await sleep(650);
   await page.click('#reset');
+  assert.equal(await page.innerText('#count'), '0 sent');
   await play();
   await state('Playing');
   await page.waitForFunction(
@@ -171,7 +189,10 @@ try {
       const f = android.find((e) => e.stamp === paint.stamp);
       assert.ok(f, 'Missing shared tick ' + paint.stamp);
       assert.equal(f.expiry, paint.expiry);
-      assert.deepEqual(f.ids, expected.map((r) => r.vehicleId));
+      assert.deepEqual(
+        f.ids,
+        expected.map((r) => r.vehicleId),
+      );
       assert.ok(f.ms >= 0 && f.ms < 2000);
       assert.deepEqual(
         f.rows,
@@ -188,6 +209,14 @@ try {
       );
     }
   }
+  // Pausing and resuming inside the 420 ms relay cooldown must not trigger a 429.
+  const resumed = page.waitForResponse((r) => r.url().includes('/tick/'), { timeout: 5000 });
+  await page.evaluate(() => {
+    document.querySelector('#play').click();
+    document.querySelector('#play').click();
+  });
+  assert.equal((await resumed).status(), 200);
+  await state('Playing');
   assert.ok(requests.every((url) => url.startsWith(service.origin + '/')));
   assert.deepEqual(errors, []);
   // Actual local API outage, independent of the browser offline event.

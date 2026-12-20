@@ -10,7 +10,7 @@
 2. Choose **Local replay** and press **Play**. At the start, 002 is 150 m ahead, 003 is 100 m behind and 004 is 300 m away and oncoming. Their signed closing speeds are 20, 30 and 130 km/h. Fog changes only the schematic. It does not model weather. Position spacing is nonlinear.
 3. Press **Reset**. Select **Local API** and play. Each tick submits a six-vehicle batch to POST /demo/vehicles and reads GET /demo/awareness. At 8.5 s, 004 becomes unknown. A missing distance and speed display as dashes. Both clients use the server timestamp and a two-second exclusive expiry.
 4. Pause and wait two seconds. Verify that rows disappear. Take the browser offline during playback. Restore connectivity and press Play again. On failure the source stays selected. Select **Local replay** yourself to run without the API. Reset starts the clock at zero. Stop the terminal with Ctrl+C to clear the session.
-5. On the Android **Parked simulation** screen, **Replay two seconds** uses the bundled #31 expected results. Only the previously reviewed missing-traffic phrase can be auditioned with the installed offline English or Tamil voice after steady sensor readings and parked confirmation. Vehicle descriptions stay silent. Motion, leaving the screen or muting cancels playback. API playback also stops on expiry, invalid input or disconnect. In local mode the voice check is independent of the two-second fixture.
+5. On the Android **Highway simulation** screen, **Play simulation** runs the bundled one-minute sequence. The Android timeline shows the first match for each rule. After steady sensor readings select **Parked · Voice on** before playback. English and Tamil demo wording is experimental. Leaving the screen, motion, expiry, a failed read or a disconnection cancels playback.
 
 The dashboard is available only on loopback. The relay binds a separate read-only stream to 127.0.0.1:4184. It echoes only demo results from the authenticated GET. No credential, phone identifier, location or road report enters the stream. Only use a trusted development host. No traffic or public warning publisher subscribes to it.
 
@@ -33,7 +33,27 @@ Match submission timestamps across the browser table and debug QWLab commits. Th
 
 A separate repeat of the full browser and JVM comparison passed 19 batches including distances and closing speeds. This run did not use a deployed #32 stack, publish road events or validate driving performance.
 
+## Browser and parked Android alert timeline
+
+These are illustrative cues for the fixed synthetic scenario. They have no calibration for driving. No notification is delivered to another vehicle or AWS. Use the browser speaker toggle to opt in to local chimes. Android offers optional offline speech. The home screen uses separate public bus reports and never applies demo thresholds. The page begins muted.
+
+| Peer | Gap at most | Closing speed at least | First matching replay tick | Gap and closing speed recorded |
+|---|---:|---:|---:|---:|
+| 004 oncoming | 220 m | 80 km/h | 2.5 s | 210 m · 130 km/h |
+| 003 behind | 60 m | 20 km/h | 5.0 s | 58 m · 30 km/h |
+| 002 ahead | 100 m | 15 km/h | 9.0 s | 100 m · 20 km/h |
+
+Each cue fires once per run on the first valid half-second sample satisfying both limits and the matching relationship. Times are on the replay clock. The recorded alert gap may differ from the threshold between samples. Current values remain in the vehicle table. Expired, unavailable, receding or ambiguous evidence clears active cues. Reset or switching sources clears the history. Fog affects only the illustration. Motion between samples is interpolated, and the drawing uses compressed distance. Alert logic reads the original measurements.
+
+## Judges’ rehearsal
+
+Follow the [two-minute script](JUDGES.md). Use **Local API** for the expiry demonstration. The relay and browser reject future, expired or malformed frames. The browser spaces rapid restarts to respect the relay request limit. The canvas separates nearby markers, so read distances from the table.
+
+A follow-up rehearsal on the integrated branch used headless Chromium and the Kotlin JVM presenter. All 20 paired snapshots agreed during the alert rehearsal. Median and p95 times were 29 and 46 ms for the browser, and 4 and 7 ms for the presenter. Timing boundaries match the earlier run below. No device rendering or audio timing was measured. The optional AWS signer suite was not rerun because botocore was unavailable.
+
 ## Repeatable checks
+
+The lab and operator checks use Chrome by default. Set QW_CHROMIUM to an installed Chromium executable to override it. Warm the Android test dependencies with Gradle before running the combined check offline.
 
 | Command | What it checks |
 |---|---|
@@ -45,7 +65,7 @@ A separate repeat of the full browser and JVM comparison passed 19 batches inclu
 
 Stop any interactive lab before the combined test to free port 4184. The test writes screenshots and a summary under .local, and a synthetic trace under android/build. It never starts the cloud adapter.
 
-## Evidence from the final combined run
+## Evidence from the earlier combined run at d85ccdd
 
 | Timing boundary | Matched samples | Median | p95 |
 |---|---:|---:|---:|

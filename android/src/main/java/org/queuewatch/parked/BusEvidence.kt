@@ -39,7 +39,21 @@ internal class BusBatch {
 }
 
 internal data class BusPoint(val metres:Double,val dir:Int?,val speed:Double?,val at:Long)
+internal data class BusMarker(val index: Int, val distance: Double, val at: Long, val speed: Double?)
 internal class BusWindow(val header:Long,val sampled:Long,private val points:List<BusPoint>) {
+    // Never infer a vehicle identity across polls. Each marker is a single reported position.
+    fun markers(now: Long, view: TrafficView): List<BusMarker> {
+        if (view.road.indexed || now !in sampled until sampled + 60 || now - header !in 0L..60L) return emptyList()
+        val fix = view.fix
+        if (fix != null && (fix.dir != view.dir || fix.road.id != view.road.id)) return emptyList()
+        val origin = fix?.metres ?: if (view.dir == 1) 0.0 else view.road.axis.length
+        return points.mapIndexedNotNull { index, p ->
+            if (now - p.at !in 0L..60L || !view.includes(p.metres, p.dir ?: return@mapIndexedNotNull null))
+                return@mapIndexedNotNull null
+            BusMarker(index, (p.metres - origin) * view.dir, p.at, p.speed)
+        }.sortedBy { it.distance }.take(3)
+    }
+
     fun summary(now:Long,view:TrafficView?=null):Traffic? {
         if(now !in sampled until sampled+60 || now-header !in 0L..60L) return null
         val speeds=mutableListOf<Double>()

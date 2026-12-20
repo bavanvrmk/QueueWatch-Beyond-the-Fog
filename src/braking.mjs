@@ -65,7 +65,13 @@ export function createDetector(options = {}, resume = {}) {
       next.heading = kph === 0
         ? (old && !old.invalid && dt <= cfg.maxSeconds ? old.heading : 0)
         : fix.dir;
-      if (!Number.isFinite(kph) || ![1, -1].includes(next.heading)) {
+      // Offline replays can bypass readGPS. Break continuity on impossible speeds.
+      if (kph != null && (!Number.isFinite(kph) || kph < 0 || kph > cfg.maxMetresPerSecond * 3.6)) {
+        next.invalid = true;
+        exclude('invalidSpeed');
+        continue;
+      }
+      if (kph == null || ![1, -1].includes(next.heading)) {
         next.invalid = true;
         exclude(kph == null ? 'missingSpeed' : 'direction');
         continue;

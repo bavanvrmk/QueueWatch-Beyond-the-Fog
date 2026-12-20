@@ -16,7 +16,18 @@ export function coverage(rows) {
       (a, b) => a - b,
     );
     const dirs = run.flatMap((r) => r.directions);
-    const eligible = dirs.filter((d) => d.pairs > 0);
+    // Mirror evaluate's first-header rule while retaining raw poll totals.
+    const seen = new Set();
+    const eligible = [];
+    for (const row of run) {
+      if (!row.updates.gps) continue;
+      for (const d of row.directions) {
+        const key = [d.dir, row.updates.gps].join('/');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (d.pairs > 0) eligible.push(d);
+      }
+    }
     const totals = (key) =>
       Object.fromEntries(
         [...new Set(run.flatMap((r) => Object.keys(r[key])))].map((k) => [
@@ -45,7 +56,7 @@ export function coverage(rows) {
       intervals: totals('intervals'),
       events: totals('events'),
       exclusions: totals('exclusions'),
-      pairs: count(dirs, 'pairs'),
+      pairs: count(eligible, 'pairs'),
       directionPolls: dirs.length,
       pairedDirectionPolls: eligible.length,
       controls: run[0].controls,
@@ -86,21 +97,21 @@ function covers(span, ref) {
   );
 }
 
+function calibrationSlot(r) {
+  if (
+    !lengths.has(r.corridor) ||
+    ![1, -1].includes(r.dir) ||
+    !Number.isSafeInteger(r.at) ||
+    r.at < 0
+  )
+    throw Error('Invalid calibration window');
+  return slot(r.corridor, r.dir, r.at);
+}
+
 export function evaluate(rows, labels = [], calibration = []) {
   const windows = new Map(),
     references = new Map();
-  const heldOut = new Set(
-    calibration.map((r) => {
-      if (
-        !lengths.has(r.corridor) ||
-        ![1, -1].includes(r.dir) ||
-        !Number.isSafeInteger(r.at) ||
-        r.at < 0
-      )
-        throw Error('Invalid calibration window');
-      return slot(r.corridor, r.dir, r.at);
-    }),
-  );
+  const heldOut = new Set(calibration.map(calibrationSlot));
   const seen = new Set();
   for (const row of [...rows].sort((a, b) => a.observedAt - b.observedAt)) {
     for (const d of row.directions) {
@@ -177,7 +188,10 @@ export function evaluate(rows, labels = [], calibration = []) {
     const matches = near
       .filter((x) => x.reason === 'possible-queue' && covers(x.span, ref))
       .sort((a, b) => a.at - b.at);
-    if (candidates.length && !matches.length) {
+    const localPairs = near.filter((x) => x.pairs > 0 && covers(x.span, ref));
+    // A comparison somewhere along the corridor cannot establish coverage
+    // of a reported queue or an independently observed clear stretch.
+    if (!matches.length && (candidates.length || !localPairs.length)) {
       out.unmatched++;
       continue;
     }
@@ -198,7 +212,7 @@ export function evaluate(rows, labels = [], calibration = []) {
           : 'trueNegative';
     out[outcome]++;
     context[outcome]++;
-    if (!matches.length && !near.some((x) => x.pairs > 0 && x.reason === 'monitoring')) {
+    if (!matches.length && !localPairs.some((x) => x.reason === 'monitoring')) {
       out.abstentions++;
       context.abstentions++;
     }
@@ -212,4 +226,31 @@ export function evaluate(rows, labels = [], calibration = []) {
     recall: ratio(out.truePositive, out.truePositive + out.miss),
     falseAlarmRate: ratio(out.falseAlarm, out.falseAlarm + out.trueNegative),
   };
+}
+
+// Include every sampled direction, even during outages. Selection by detector
+// activity would reveal results to the independent reviewer.
+export function reviewWindows(rows, calibration = []) {
+  const excluded = new Set(calibration.map(calibrationSlot));
+  const windows = new Map();
+  for (const { corridor: id, observedAt } of rows) {
+    const road = ROADS.find((r) => r.id === id);
+    if (!road || !Number.isSafeInteger(observedAt) || observedAt < 0)
+      throw Error('Invalid observation');
+    const start = observedAt - (observedAt % 300);
+    for (const dir of [1, -1]) {
+      const key = slot(id, dir, start);
+      if (excluded.has(key) || windows.has(key)) continue;
+      windows.set(key, {
+        corridor: id,
+        road: road.ref,
+        dir,
+        origin: road.a,
+        end: road.b,
+        startUTC: new Date(start * 1000).toISOString(),
+        endExclusiveUTC: new Date((start + 300) * 1000).toISOString(),
+      });
+    }
+  }
+  return [...windows.values()];
 }

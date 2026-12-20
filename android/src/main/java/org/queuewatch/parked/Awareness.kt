@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @Composable
-fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, steady:Boolean, voicePage: Boolean, view:TrafficView?,
-              body: @Composable (Notice, Boolean, Int?, Traffic?, Long, Boolean, Boolean) -> Unit) {
+internal fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, steady:Boolean, voicePage: Boolean, view:TrafficView?,
+              body: @Composable (Notice, Boolean, Int?, Traffic?, Long, Boolean, Boolean, BusWindow?) -> Unit) {
     val context = LocalContext.current
     var audio by remember { mutableStateOf("Muted") }
     var enabled by remember { mutableStateOf(false) }
@@ -88,7 +88,7 @@ fun Awareness(p: Profile, road: OfflineRoad?, resumed: Boolean, steady:Boolean, 
         }
     }
 
-    body(value,valid,direction,current,now,loading,online && resumed)
+    body(value,valid,direction,current,now,loading,online && resumed,window.takeIf { current != null })
     if (voicePage && parked) {
         Panel {
             Column(Modifier.padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {

@@ -8,6 +8,13 @@ internal data class DemoPeer(val id:String,val relation:String,val gap:Int?,val 
 }
 internal data class DemoFrame(val timestamp:Long,val expires:Long,val peers:List<DemoPeer>)
 
+// JSONObject numeric getters otherwise coerce strings and truncate fractional numbers.
+private fun JSONObject.whole(key: String): Long {
+    val value = get(key)
+    require(value is Int || value is Long)
+    return (value as Number).toLong()
+}
+
 // A display-only model. Never convert a demo peer into a Traffic, Notice or RoadEvent.
 internal class DemoPreview(private val localVoiceCheck:Boolean=false,private val stop:()->Unit) {
     var frame:DemoFrame?=null
@@ -49,8 +56,8 @@ internal class DemoPreview(private val localVoiceCheck:Boolean=false,private val
             require(raw.length<=8192)
             val obj=JSONObject(raw)
             require(obj.get("simulated")==true)
-            val at=obj.getLong("timestamp")
-            val end=obj.getLong("expiresAt")
+            val at=obj.whole("timestamp")
+            val end=obj.whole("expiresAt")
             require(at>latest && at>=0 && end-at==2000L && now in at until end)
             val list=obj.getJSONArray("results")
             require(list.length() in 1..5)
@@ -63,11 +70,11 @@ internal class DemoPreview(private val localVoiceCheck:Boolean=false,private val
                     require(listOf("distanceMeters","closingSpeedKmh","expiresAt").all { row.has(it) && row.isNull(it) })
                     DemoPeer(id,relation,null,null)
                 } else {
-                    require(relation in setOf("ahead","behind","oncoming") && row.getLong("expiresAt")==end)
-                    val gap=row.getInt("distanceMeters")
-                    val speed=row.getDouble("closingSpeedKmh")
-                    require(gap in 0..20000 && speed in -320.0..320.0)
-                    DemoPeer(id,relation,gap,speed)
+                    require(relation in setOf("ahead","behind","oncoming") && row.whole("expiresAt")==end)
+                    val gap=row.whole("distanceMeters")
+                    val speed=(row.get("closingSpeedKmh") as Number).toDouble()
+                    require(gap in 0L..20000L && speed in -320.0..320.0)
+                    DemoPeer(id,relation,gap.toInt(),speed)
                 }
             }
             require(peers.distinctBy { it.id }.size==peers.size)

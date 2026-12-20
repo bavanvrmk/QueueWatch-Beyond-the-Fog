@@ -1,9 +1,129 @@
+import { highway } from './highway-scene.mjs';
+import { cues, alertTrack } from '../src/demo-alerts.mjs';
+import { validFrame } from '../src/demo-frame.mjs';
 import { demoBatch } from '../src/cooperative-replay.mjs';
 import { awareness } from '../src/cooperative.mjs';
 const el = (id) => document.getElementById(id);
-const canvas = document.querySelector('canvas'),
-  ctx = canvas.getContext('2d');
-let current = null,
+const scene = highway(document.querySelector('canvas'));
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const svg = (path) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+const icons = [
+  'M6 19V5m-4 4 4-4 4 4M18 5v14m-4-4 4 4 4-4',
+  'M5 17l7-7 7 7M5 10l7-7 7 7',
+  'M4 17v-6l3-6h10l3 6v6H4ZM4 11h16M7 14h1m8 0h1M6 17v2m12-2v2',
+];
+let track = alertTrack(),
+  audio,
+  hideToast,
+  frameAt = 0,
+  clock = 0,
+  animation,
+  previous = [],
+  first = true;
+const preview = awareness(demoBatch(0, 0), 0);
+const nextIcon = () => {
+  el('play').innerHTML = playing
+    ? svg('M8 5v14M16 5v14') + 'Pause'
+    : svg('M7 4l12 8-12 8z') + 'Play';
+};
+const soundIcon = (on) => {
+  el('sound').setAttribute('aria-pressed', String(on));
+  el('sound').innerHTML = svg(
+    'M3 9h4l5-4v14l-5-4H3z ' + (on ? 'M16 8q4 4 0 8M19 5q7 7 0 14' : 'M16 10l5 5m0-5-5 5'),
+  );
+};
+soundIcon(false);
+nextIcon();
+el('sound').onclick = async () => {
+  const on = el('sound').getAttribute('aria-pressed') !== 'true';
+  if (on) {
+    try {
+      audio ??= new AudioContext();
+      await audio.resume();
+    } catch {
+      el('sound').title = 'Audio unavailable';
+      return;
+    }
+  }
+  soundIcon(on);
+};
+function chime(i) {
+  if (!audio || el('sound').getAttribute('aria-pressed') !== 'true') return;
+  const t = audio.currentTime;
+  for (const k of [0, 1]) {
+    const tone = audio.createOscillator(),
+      gain = audio.createGain(),
+      start = t + k * 0.145;
+    tone.frequency.value = [523, 440, 392][i] * (k ? 1.5 : 1);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.065, start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.31);
+    tone.connect(gain).connect(audio.destination);
+    tone.start(start);
+    tone.stop(start + 0.33);
+  }
+}
+el('cues').innerHTML = cues
+  .map(
+    (cue, i) =>
+      `<div class="cue" style="--tone:${cue.color}"><div class="icon">${svg(icons[i])}</div><div class="detail"><div class="row"><strong>${cue.title}</strong><span class="stamp"></span></div><div class="rule">${cue.id.slice(-3)} · Gap ≤ ${cue.gap} m · Closing ≥ ${cue.closing} km/h</div><div class="history" hidden></div></div></div>`,
+  )
+  .join('');
+function alerts(data, offset) {
+  const list = track(data, offset, Date.now());
+  let sent = 0;
+  const toast = el('toast');
+  if (!data) toast.hidden = true;
+  list.forEach(({ cue, event, fired, active }, i) => {
+    const item = el('cues').children[i],
+      history = item.querySelector('.history');
+    item.classList.toggle('active', active);
+    item.querySelector('.stamp').textContent = event
+      ? (event.offset / 1000).toFixed(1) + ' s'
+      : data
+        ? 'Watching'
+        : '—';
+    history.hidden = false;
+    if (!active && toast.dataset.id === cue.id) toast.hidden = true;
+    if (!event) {
+      const r = (data?.results ?? (first ? preview : [])).find((r) => r.vehicleId === cue.id);
+      history.textContent =
+        r?.relation === cue.relation
+          ? (data ? 'Now' : 'Start') +
+            ' · ' +
+            r.distanceMeters +
+            ' m · ' +
+            r.closingSpeedKmh +
+            ' km/h'
+          : 'No current reading';
+      return;
+    }
+    sent++;
+    const reading = event.gap + ' m · ' + event.closing + ' km/h';
+    history.textContent = (active ? 'Active' : 'Cleared') + ' · Sent at ' + reading;
+    if (fired) {
+      const mark = document.createElement('i');
+      mark.style.left = offset / 600 + '%';
+      mark.style.setProperty('--tone', cue.color);
+      mark.title = cue.title + ' · ' + offset / 1000 + ' s';
+      document.querySelector('.rail').append(mark);
+      toast.style.setProperty('--tone', cue.color);
+      toast.dataset.id = cue.id;
+      toast.textContent = cue.title + ' · ' + (offset / 1000).toFixed(1) + ' s';
+      toast.hidden = false;
+      clearTimeout(hideToast);
+      hideToast = setTimeout(() => (toast.hidden = true), 2300);
+      chime(i);
+    }
+  });
+  el('count').textContent = sent + ' sent';
+}
+function clearTimeline() {
+  track = alertTrack();
+  document.querySelectorAll('.rail i').forEach((el) => el.remove());
+}
+let nextRequest = 0,
+  current = null,
   playing = false,
   elapsed = 0,
   fog = false,
@@ -12,56 +132,54 @@ let current = null,
   expiry,
   request;
 function draw() {
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight;
-  canvas.width = w * 2;
-  canvas.height = h * 2;
-  ctx.scale(2, 2);
-  ctx.translate(w / 2, 0);
-  ctx.fillStyle = '#293834';
-  ctx.fillRect(-74, 0, 148, h);
-  ctx.fillStyle = '#899e98';
-  for (let y = 0; y < h; y += 22) ctx.fillRect(-1, y, 2, 12);
-  const lane = (x, y, id, color) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x - 11, y - 15, 22, 30, 6);
-    ctx.fill();
-    ctx.fillStyle = '#132522';
-    ctx.fillRect(x - 8, y + (x > 0 ? 5 : -10), 16, 5);
-    ctx.fillStyle = color;
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = x > 0 ? 'left' : 'right';
-    ctx.fillText(id, x > 0 ? 84 : -84, y + 5);
-  };
-  if (current) {
-    const y0 = h * 0.59;
-    lane(-36, y0, '001', '#97ebcd');
-    for (const r of current.results) {
-      if (r.relation === 'unknown') continue;
-      const gap = Math.min(1, Math.sqrt(r.distanceMeters / 450));
-      const space = r.relation === 'behind' ? 0.35 : -0.53;
-      const y = y0 + Math.sign(space) * (34 + (Math.abs(space) * h - 34) * gap);
-      lane(
-        r.relation === 'oncoming' ? 36 : -36,
-        Math.max(16, Math.min(h - 16, y)),
-        r.vehicleId.slice(-3),
-        r.relation === 'oncoming' ? '#edbe76' : '#e3eee9',
-      );
-    }
+  cancelAnimationFrame(animation);
+  if (current && Date.now() >= current.expiresAt) {
+    render(null, 'Expired');
+    return;
   }
-  if (fog) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#d9e5e3df');
-    gradient.addColorStop(0.65, '#d9e5e310');
-    gradient.addColorStop(1, '#d9e5e376');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(-w / 2, 0, w, h);
-  }
+  const delta =
+    playing && current && !motion.matches ? Math.min(500, performance.now() - frameAt) : 0;
+  const rows = current?.results ?? (first ? preview : null);
+  const display = rows?.map((r) => {
+    const last = previous.find(
+      (old) => old.vehicleId === r.vehicleId && old.relation === r.relation,
+    );
+    const visual =
+      last && playing && !motion.matches
+        ? last.distanceMeters + ((r.distanceMeters - last.distanceMeters) * delta) / 500
+        : r.distanceMeters;
+    return { ...r, visual };
+  });
+  scene(motion.matches ? 0 : clock + delta, display, fog);
+  if (playing && current && !motion.matches) animation = requestAnimationFrame(draw);
 }
+new ResizeObserver(draw).observe(document.querySelector('.scene'));
 function render(data, status) {
   clearTimeout(expiry);
+  previous = current?.results ?? [];
   current = data;
+  first = status === 'Ready';
+  if (data || first) clock = elapsed;
+  frameAt = performance.now();
+  if (data && elapsed === 0) clearTimeline();
+  alerts(data, elapsed);
+  el('state').dataset.status = status;
+  el('progress').style.width = clock / 600 + '%';
+  el('speed').textContent = data || first ? '60' : '—';
+  const rear = (data?.results ?? (first ? preview : [])).find(
+    (r) => r.vehicleId === 'sim-003' && r.relation === 'behind',
+  );
+  el('rear').hidden = !rear;
+  el('rearValue').textContent = rear
+    ? rear.distanceMeters + ' m · ' + rear.closingSpeedKmh + ' km/h'
+    : '';
+  el('placeholder').hidden = !!data || !first;
+  el('hint').textContent = data
+    ? 'Positive speeds mean a shrinking gap. Dashes mean unknown.'
+    : first
+      ? 'Opening preview · Press Play to start.'
+      : 'No current readings. Road conditions unknown.';
+  document.querySelector('table').hidden = !data;
   el('state').textContent = status;
   const tbody = document.querySelector('tbody');
   tbody.replaceChildren();
@@ -75,7 +193,9 @@ function render(data, status) {
     id.textContent = r.vehicleId;
     peer.append(id);
     tr.insertCell().textContent = r.distanceMeters == null ? '—' : r.distanceMeters + ' m';
-    tr.insertCell().textContent = r.closingSpeedKmh == null ? '—' : r.closingSpeedKmh + ' km/h';
+    const speed = tr.insertCell();
+    if (!(r.closingSpeedKmh > 0)) speed.className = 'away';
+    speed.textContent = r.closingSpeedKmh == null ? '—' : r.closingSpeedKmh + ' km/h';
   }
   draw();
   if (data)
@@ -86,7 +206,7 @@ function stop(reason) {
   generation++;
   clearTimeout(timer);
   request?.abort();
-  el('play').textContent = 'Play';
+  nextIcon();
   if (reason) render(null, reason);
 }
 async function tick() {
@@ -103,6 +223,13 @@ async function tick() {
         results: awareness(demoBatch(now - offset, offset), now),
       };
     } else {
+      // Rapid pause/reset and play must still respect the relay rate limit.
+      const wait = nextRequest - performance.now();
+      if (wait > 0) {
+        timer = setTimeout(tick, Math.ceil(wait));
+        return;
+      }
+      nextRequest = performance.now() + 500;
       request = new AbortController();
       const response = await fetch('/tick/' + offset, {
         method: 'POST',
@@ -114,20 +241,14 @@ async function tick() {
       data = await response.json();
     }
     if (generation !== id) return;
-    if (
-      data.simulated !== true ||
-      data.expiresAt !== data.timestamp + 2000 ||
-      Date.now() >= data.expiresAt ||
-      !Array.isArray(data.results)
-    )
-      throw Error();
+    if (!validFrame(data, Date.now())) throw Error();
     render(data, 'Playing');
     el('time').textContent = (offset / 1000).toFixed(1) + ' s';
     elapsed += 500;
     if (elapsed > 60000) {
       elapsed = 0;
       stop();
-      el('state').textContent = 'Ended';
+      el('state').dataset.status = el('state').textContent = 'Ended';
       return;
     }
     timer = setTimeout(tick, 500);
@@ -138,16 +259,17 @@ async function tick() {
 el('play').onclick = () => {
   if (playing) {
     stop();
-    el('state').textContent = 'Paused';
+    el('state').dataset.status = el('state').textContent = 'Paused';
     return;
   }
   playing = true;
-  el('play').textContent = 'Pause';
+  nextIcon();
   tick();
 };
 el('reset').onclick = () => {
-  stop('Ready');
   elapsed = 0;
+  clearTimeline();
+  stop('Ready');
   el('time').textContent = '0.0 s';
 };
 el('source').onchange = () => {
@@ -157,7 +279,7 @@ el('source').onchange = () => {
 el('fog').onclick = () => {
   fog = !fog;
   el('fog').setAttribute('aria-pressed', String(fog));
-  el('fog').textContent = fog ? 'Fog on' : 'Fog off';
+  el('fog').querySelector('span').textContent = fog ? 'Fog on' : 'Fog off';
   draw();
 };
 window.addEventListener('offline', () => {
@@ -166,5 +288,4 @@ window.addEventListener('offline', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stop('Paused');
 });
-window.addEventListener('resize', draw);
-draw();
+render(null, 'Ready');

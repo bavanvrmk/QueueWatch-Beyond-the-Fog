@@ -108,3 +108,19 @@ test('repeated small forward jumps cannot accumulate into false persistence', ()
   poll(115, [fix('a', 115, 0, 1050)]);
   assert.equal(poll(120, [fix('a', 120, 0, 1100)]).activeBuses, 0);
 });
+
+test('out-of-range speeds cannot trigger, sustain or seed drops in direct replays', () => {
+  for (const bad of [-1, 198.1, NaN, Infinity]) {
+    const poll = run();
+    poll(100, [fix('a', 100, 35), fix('b', 100, 35)]);
+    const first = poll(110, [fix('a', 110, bad), fix('b', 110, 5)]);
+    assert.equal(first.events.rapid, 1);
+    assert.equal(first.exclusions.invalidSpeed, 1);
+    const second = poll(120, [fix('a', 120, 5), fix('b', 120, bad)]);
+    assert.equal(second.events.rapid, 0);
+    assert.equal(second.activeBuses, 0);
+  }
+  const poll = run();
+  poll(100, [fix('a', 100, 198)]);
+  assert.equal(poll(110, [fix('a', 110, 5)]).events.rapid, 1);
+});

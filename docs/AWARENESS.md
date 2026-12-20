@@ -1,6 +1,6 @@
 # Parked awareness verification
 
-The phone checks the quality of a single rear-camera frame. It cannot identify a hidden vehicle, fog, a safe route or a visibility distance. The device never controls a vehicle.
+The baseline check below analyzes one rear-camera frame. The opt-in [continuous vision trial](VISION-TRIAL.md) is separate. It cannot identify a hidden vehicle, fog, a safe route or a visibility distance. The device never controls a vehicle.
 
 ## Real road frames
 
