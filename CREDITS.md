@@ -2,6 +2,17 @@
 
 [Home](README.md)
 
+## Contributors
+
+| Contributor | Project work |
+| --- | --- |
+| [Bavan](https://github.com/bavanvrmk) | Android integration, AWS pilot, physical device testing and release engineering |
+| [Pramit](https://github.com/pramitm1910-droid) | Bus observation collection, slowdown detection and cooperative replay |
+| [Sasha](https://github.com/sasha45-51) | [Five-corridor coverage audit](docs/DATA.md#corridor-coverage), road direction references, [awareness modes](docs/DATA.md#awareness-modes) and evidence definitions |
+| [Anusha](https://github.com/anushabhangale) | State coverage gaps and submission verification |
+
+The public release contains reviewed source snapshots. Its commit counts reflect publication history and omit work done in the original team repository.
+
 ## Research
 
 - [Times of India, 13 December 2025](https://timesofindia.indiatimes.com/city/noida/morning-fog-triggers-multi-vehicle-pile-ups-on-epe-halts-traffic-for-2-hrs/articleshow/125950757.cms) describes the Eastern Peripheral Expressway incidents that motivate the project. No incident telemetry was obtained.

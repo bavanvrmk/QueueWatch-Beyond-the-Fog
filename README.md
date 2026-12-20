@@ -43,6 +43,25 @@ npm start
 
 Open [localhost](http://127.0.0.1:4173). For one real observation batch, run `npm run demo -- medchal --json`. Run `npm run evaluate -- --all` to exercise the private Lambda handler locally against all five corridors.
 
+## Contributors
+
+[Bavan](https://github.com/bavanvrmk) · [Pramit](https://github.com/pramitm1910-droid) · [Sasha](https://github.com/sasha45-51) · [Anusha](https://github.com/anushabhangale)
+
+[Team contributions](CREDITS.md#contributors) · [Sasha’s corridor coverage and awareness modes](docs/DATA.md#road-coverage-and-phone-capability)
+
+<details>
+<summary>Five highway corridors and their direction references · Sasha</summary>
+
+| Id | Road | Directions (`dir: 1` / `dir: -1`) | Distance origin | Operator | Length (km) |
+|---|---|---|---|---|---|
+| `mumbai-road` | NH 65, Hyderabad | Hydernagar to Patancheru, Patancheru to Hydernagar | Hydernagar | TGSRTC | 13.98 |
+| `medchal` | NH 44, Hyderabad | Kompally approach to Medchal, Medchal to Kompally approach | Kompally approach | TGSRTC | 13.74 |
+| `delhi` | NH 44, Delhi | Mukarba Chowk to Alipur approach, Alipur approach to Mukarba Chowk | Mukarba Chowk | DTC + Cluster | 6.81 |
+| `gst` | NH 32, Chennai | Perungalathur to Urapakkam, Urapakkam to Perungalathur | Perungalathur | MTC | 8.16 |
+| `guntur` | NH 16, Andhra Pradesh | Mangalagiri to Guntur approach, Guntur approach to Mangalagiri | Mangalagiri | APSRTC | 12.62 |
+
+</details>
+
 ## Inside the project
 
 - [Demo guide](docs/DEMO.md) · [Design and estimator limits](docs/DESIGN.md) · [Validation](docs/VALIDATION.md)
